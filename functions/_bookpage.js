@@ -21,6 +21,7 @@ const T = {
     ipn: 'ادفع بانستاباي', card: '💳 ادفع العربون بالكارت أو المحفظة', or: 'أو حوّل بانستاباي وارفع صورة التحويل:', up: 'ارفع صورة التحويل', upd: 'استلمنا صورة التحويل ✓ هنراجعها ونأكدلك الحجز على واتساب قريب.', okc: '✅ تم تأكيد حجزك! وصلنا {x} جنيه، والفاتورة اتحدّثت.', rej: '❌ صورة التحويل دي مش مقبولة:', why: {unread: 'مقدرناش نقرا الصورة. ارفع سكرين شوت واضح لصفحة نجاح التحويل من انستاباي.', status: 'التحويل في الصورة مش ناجح، لازم يكون مكتوب Transaction Successful.', payee: 'التحويل مش لحساب Morgana على انستاباي.', date: 'التحويل ده اتعمل قبل وقت الحجز. ارفع صورة تحويل جديد اتعمل بعد ما حجزت.', used: 'صورة التحويل دي اتستخدمت قبل كده.', tail: 'لو متأكد إن التحويل صح، ابعتلنا على واتساب.'}, short: 'المبلغ اللي حولته غير كافي، يجب تحويل نصف قيمة الحجز. حوّل الباقي {n} جنيه وارفع صورة التحويل التانية من نفس الزرار.', wa: 'ابعتلنا على واتساب', inv: 'شوف فاتورة الحجز',
     hold: 'اليوم محجوزلك 24 ساعة لحد ما يوصل التحويل.',
     errs: {date: 'اختار يوم بعد النهارده', name: 'اكتب اسمك', phone: 'رقم الموبايل مش صح', guests: 'عدد الأفراد أكتر من اللي اليخت ياخده', trip: 'الرحلة دي مش متاحة في اليوم ده', taken: 'اليوم ده اتحجز، اختار يوم تاني', limit: 'جربت كتير النهارده، كلمنا على واتساب', slow: 'استنى ثواني وجرب تاني', net: 'حصلت مشكلة، جرب تاني'},
+    pol: 'بالدفع أنت موافق على <a href="/refund-policy" target="_blank" rel="noopener">سياسة الإلغاء والاسترجاع</a>: استرجاع كامل خلال ساعتين من الحجز، و50% من العربون لو الإلغاء قبل الرحلة بـ 72 ساعة.',
     note2: 'الإجازات الرسمية بتتحسب بسعر الجمعة. الأسعار بالجنيه المصري، ولايف جاكيت مجانًا.',
     other: 'English', otherHref: '/en/book',
   },
@@ -31,6 +32,7 @@ const T = {
     tday: 'Full day', tsun: 'Sunset trip 4 – 6 PM (summer)', hol: 'Public holiday: priced as Friday', gmax: 'Maximum {n} guests on this yacht', mfee: '<b>Not included in the trip price (Portofino 2 & Coquette):</b><ul><li>Wadi El Dom marina entry fee EGP 40 per person, paid directly to the marina <span class="mf"></span></li><li>Grill rental EGP 250</li><li>Chef & crew service for cooking your food EGP 1,000</li></ul>', mfx: '({g} guests = EGP {t})', from: 'From', to: 'to', nextd: 'next day', noday: 'Summer full days on this yacht are booked on WhatsApp',
     s1: 'Trip date', date: 'Date', guests: 'Guests', time: 'Full day, 6 AM – 5 PM', time24: '24 hours: 6 AM – 6 AM next day',
     s2: 'Add-ons', fishing: 'Fishing trip', h24: 'Make it 24 hours', rod: 'Fishing rod', bait: 'Bait plate (½ kg shrimp)', each: 'each', plate: 'per plate',
+    pol: 'By paying you agree to our <a href="/en/refund-policy" target="_blank" rel="noopener">refund &amp; cancellation policy</a>: full refund within 2 hours of booking, 50% of the deposit if cancelled 72 hours before the trip.',
     s3: 'Your details', name: 'Name', phone: 'Mobile (WhatsApp)', phone2: 'Second number (optional)', note: 'Notes (optional)',
     sum: 'Booking summary', total: 'Total', dep: 'Deposit (50%)', rest: 'Balance on the day', cur: 'EGP',
     go: 'Continue to payment', free: 'This day is available ✓', busy: 'This day is booked, please pick another', pick: 'Pick a day to check availability',
@@ -71,9 +73,9 @@ export async function bookPage(request, env, L) {
 <div class="dep"><span>${t.dep}</span><b id="dep">—</b></div>
 <div class="rest"><span>${t.rest}</span><b id="rest">—</b></div>
 <button class="btn coral" id="go" type="button" disabled>${t.go}</button><p class="err" id="err" role="alert"></p>
-<p class="mini">${t.note2}</p></aside>
+<p class="mini">${t.note2}</p><p class="mini">${t.pol}</p></aside>
 </div>
-<div id="pay" class="payb" hidden><h2>${t.pay}: <span id="pdep"></span></h2><p>${t.payTxt} <b id="pref"></b>. ${t.hold}</p><p>${t.payHow}</p>
+<div id="pay" class="payb" hidden><h2>${t.pay}: <span id="pdep"></span></h2><p>${t.payTxt} <b id="pref"></b>. ${t.hold}</p><p>${t.payHow}</p><p class="mini">${t.pol}</p>
 ${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.card}</a></p><p class="mini">${t.or}</p>` : ''}<p><a class="btn ${kashierReady(env) ? 'line' : 'coral'}" href="${INSTAPAY}" target="_blank" rel="noopener nofollow">${t.ipn}</a></p>
 <p><label class="btn line" style="cursor:pointer">${t.up}<input type="file" id="rc" accept="image/*" hidden></label></p><p id="rcs" class="mini"></p>
 <p><a class="btn line" id="pwa" target="_blank" rel="noopener">${t.wa}</a> <a class="btn line" id="pinv" target="_blank" rel="noopener">${t.inv}</a></p></div>
