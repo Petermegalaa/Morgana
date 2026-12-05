@@ -13,7 +13,7 @@ const T = {
     s0: 'اختار اليخت', boats: {morgana: ['Morgana', 'لحد 10 أفراد · صيد وإضافات'], portofino2: ['Portofino 2', 'لحد 25 فرد'], coquette: ['Coquette', 'لحد 30 فرد']},
     tday: 'يوم كامل', tsun: 'رحلة الغروب 4 – 6 (صيف)', hol: 'اليوم ده إجازة رسمية، بيتحسب بسعر الجمعة', gmax: 'أقصى عدد على المركب ده {n} فرد', mfee: '<b>مش شامل سعر الرحلة (Portofino 2 وCoquette):</b><ul><li>رسوم دخول مارينا وادي الدوم 40 جنيه للفرد، بتتدفع للمارينا مباشرة <span class="mf"></span></li><li>إيجار الشواية 250 جنيه</li><li>سيرفيس الشيف والطاقم لتسوية الأكل 1,000 جنيه</li></ul>', mfx: '(لـ {g} فرد = {t} جنيه)', from: 'من', to: 'لـ', nextd: 'تاني يوم', noday: 'اليوم الكامل لليخت ده في الصيف بيتحجز على واتساب',
     s1: 'ميعاد الرحلة', date: 'اليوم', guests: 'عدد الأفراد', time: 'يوم كامل من 6 الصبح لـ 5 العصر', time24: '24 ساعة: من 6 الصبح لـ 6 الصبح تاني يوم',
-    s2: 'الإضافات', fishing: 'رحلة صيد', h24: 'خلّيها 24 ساعة', rod: 'سنارة', bait: 'طبق طعم (نص كيلو جمبري)', each: 'للواحدة', plate: 'للطبق',
+    s2: 'الإضافات', fishing: 'رحلة صيد', h24: 'خلّيها 24 ساعة', rod: 'سنارة', bait: 'طبق طعم (نص كيلو جمبري)', each: 'للواحدة', plate: 'للطبق', meals: 'وجبات على اليخت', meal: 'للوجبة', msea: 'وجبة بحري', msea_d: 'سمك، جمبري، كاليماري، رز وسلطات', mfish: 'وجبة سمك', mfish_d: 'سمك، رز وسلطات', mdrinks: 'كل وجبة معاها مشروبات: شاي، قهوة، بيبسي ومياه معدنية.',
     s3: 'بياناتك', name: 'الاسم', phone: 'رقم الموبايل (واتساب)', phone2: 'رقم تاني (اختياري)', note: 'ملاحظات (اختياري)',
     sum: 'ملخص الحجز', total: 'الإجمالي', dep: 'العربون (نص المبلغ)', rest: 'الباقي يوم الرحلة', cur: 'جنيه',
     go: 'كمّل للدفع', free: 'اليوم ده متاح ✓', busy: 'اليوم ده محجوز، اختار يوم تاني', pick: 'اختار يوم عشان نشوف المتاح',
@@ -31,7 +31,7 @@ const T = {
     s0: 'Choose your yacht', boats: {morgana: ['Morgana', 'Up to 10 guests · fishing & add-ons'], portofino2: ['Portofino 2', 'Up to 25 guests'], coquette: ['Coquette', 'Up to 30 guests']},
     tday: 'Full day', tsun: 'Sunset trip 4 – 6 PM (summer)', hol: 'Public holiday: priced as Friday', gmax: 'Maximum {n} guests on this yacht', mfee: '<b>Not included in the trip price (Portofino 2 & Coquette):</b><ul><li>Wadi El Dom marina entry fee EGP 40 per person, paid directly to the marina <span class="mf"></span></li><li>Grill rental EGP 250</li><li>Chef & crew service for cooking your food EGP 1,000</li></ul>', mfx: '({g} guests = EGP {t})', from: 'From', to: 'to', nextd: 'next day', noday: 'Summer full days on this yacht are booked on WhatsApp',
     s1: 'Trip date', date: 'Date', guests: 'Guests', time: 'Full day, 6 AM – 5 PM', time24: '24 hours: 6 AM – 6 AM next day',
-    s2: 'Add-ons', fishing: 'Fishing trip', h24: 'Make it 24 hours', rod: 'Fishing rod', bait: 'Bait plate (½ kg shrimp)', each: 'each', plate: 'per plate',
+    s2: 'Add-ons', fishing: 'Fishing trip', h24: 'Make it 24 hours', rod: 'Fishing rod', bait: 'Bait plate (½ kg shrimp)', each: 'each', plate: 'per plate', meals: 'Meals on board', meal: 'per meal', msea: 'Seafood meal', msea_d: 'Fish, shrimp, calamari, rice & salads', mfish: 'Fish meal', mfish_d: 'Fish, rice & salads', mdrinks: 'Every meal comes with drinks: tea, coffee, Pepsi and mineral water.',
     pol: 'By paying you agree to our <a href="/en/refund-policy" target="_blank" rel="noopener">refund &amp; cancellation policy</a>: full refund within 2 hours of booking, 50% of the deposit if cancelled 72 hours before the trip.',
     s3: 'Your details', name: 'Name', phone: 'Mobile (WhatsApp)', phone2: 'Second number (optional)', note: 'Notes (optional)',
     sum: 'Booking summary', total: 'Total', dep: 'Deposit (50%)', rest: 'Balance on the day', cur: 'EGP',
@@ -62,6 +62,10 @@ export async function bookPage(request, env, L) {
 <label class="add" id="w_24"><input type="checkbox" name="h24"><span>${t.h24}</span><b id="p_24"></b></label>
 <div class="add"><span>${t.rod} <small><span class="p_rod">100</span> ${t.each}</small></span><div class="qty"><button type="button" data-q="rods" data-d="-1">−</button><output id="q_rods">0</output><button type="button" data-q="rods" data-d="1">+</button></div></div>
 <div class="add"><span>${t.bait} <small><span class="p_bait">150</span> ${t.plate}</small></span><div class="qty"><button type="button" data-q="bait" data-d="-1">−</button><output id="q_bait">0</output><button type="button" data-q="bait" data-d="1">+</button></div></div>
+<p class="mh">${t.meals}</p>
+<div class="add"><span>${t.msea} <small>800 ${t.meal}</small><br><small>${t.msea_d}</small></span><div class="qty"><button type="button" data-q="meal_sea" data-d="-1">−</button><output id="q_meal_sea">0</output><button type="button" data-q="meal_sea" data-d="1">+</button></div></div>
+<div class="add"><span>${t.mfish} <small>350 ${t.meal}</small><br><small>${t.mfish_d}</small></span><div class="qty"><button type="button" data-q="meal_fish" data-d="-1">−</button><output id="q_meal_fish">0</output><button type="button" data-q="meal_fish" data-d="1">+</button></div></div>
+<p class="mini">${t.mdrinks}</p>
 </fieldset>
 <fieldset><legend>${t.s3}</legend>
 <div class="r2"><label>${t.name}<input name="name" required autocomplete="name"></label><label>${t.phone}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></label></div>
@@ -89,6 +93,7 @@ ${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.car
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:10px}
 .add{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;padding:12px 0;border-top:1px solid color-mix(in srgb,var(--mute) 18%,transparent);color:var(--ink)!important;font-size:1rem!important}
 .add:first-of-type{border-top:0}.add span{flex:1}.add small{color:var(--mute)}.add input[type=checkbox]{width:22px;height:22px;accent-color:var(--coral)}
+.mh{margin:14px 0 0;padding-top:12px;border-top:1px solid color-mix(in srgb,var(--mute) 18%,transparent);font-weight:700;color:var(--deep)}.mh+.add{border-top:0}
 .qty{display:flex;align-items:center;gap:6px}.qty button{width:36px;height:36px;border-radius:50%;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink);font-size:1.2rem;cursor:pointer}.qty output{min-width:24px;text-align:center;font-weight:700}
 .boats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.bt{position:relative;border:2px solid color-mix(in srgb,var(--mute) 30%,transparent);border-radius:16px;padding:0 0 12px!important;overflow:hidden;gap:4px!important;cursor:pointer;color:var(--ink)!important}.bt input{position:absolute;opacity:0}.bk .bt img{width:100%!important;height:150px!important;max-height:none;aspect-ratio:auto;object-fit:cover;display:block;margin-bottom:6px}.bt b,.bt small{padding:0 12px}.bt b{font-size:1.15rem}.bt small{color:var(--mute)}.gmax{color:var(--coral);font-weight:700;margin:4px 0 0}.bt:has(input:checked){border-color:var(--coral);background:color-mix(in srgb,var(--coral) 8%,transparent)}
 .trips{display:flex;gap:16px;flex-wrap:wrap;margin:4px 0}.trips label{white-space:nowrap;display:flex!important;align-items:center;gap:6px;color:var(--ink)!important;font-size:1rem!important}.trips input{accent-color:var(--coral);width:18px;height:18px}
@@ -105,7 +110,7 @@ ${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.car
 var L=${JSON.stringify(L)},T=${JSON.stringify({errs: t.errs, free: t.free, busy: t.busy, pick: t.pick, cur: t.cur, upd: t.upd, okc: t.okc, short: t.short, rej: t.rej, why: t.why, gmax: t.gmax, mfx: t.mfx, from: t.from, to: t.to, nextd: t.nextd})},LAB=${JSON.stringify(labels)},WA=${JSON.stringify(WA)};
 var __name=function(f){return f},__name2=__name;   // bundler keep-names helper used inside quote()
 var quote=${quote.toString()};
-var f=document.getElementById('bf'),q={rods:0,bait:0},busy=[],busyKey='',t0=Date.now(),taken=false,HOL=[];
+var f=document.getElementById('bf'),q={rods:0,bait:0,meal_sea:0,meal_fish:0},busy=[],busyKey='',t0=Date.now(),taken=false,HOL=[];
 fetch('/api/holidays').then(function(r){return r.json()}).then(function(j){HOL=j.dates||[];avail()}).catch(function(){});
 function $(i){return document.getElementById(i)}
 function money(n){return Number(n).toLocaleString('en-US')+' '+T.cur}
@@ -113,7 +118,7 @@ function pad(n){return String(n).padStart(2,'0')}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function add(s,n){var d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)}
 var tmr=add(ymd(new Date()),1);$('bdate').min=tmr;$('bdate').max=add(tmr,364);
-function state(){return {boat:f.boat.value,trip:f.trip.value,date:f.date.value,holiday:HOL.indexOf(f.date.value)>=0,fishing:f.fishing.checked,h24:f.h24.checked,rods:q.rods,bait:q.bait,guests:f.guests.value}}
+function state(){return {boat:f.boat.value,trip:f.trip.value,date:f.date.value,holiday:HOL.indexOf(f.date.value)>=0,fishing:f.fishing.checked,h24:f.h24.checked,rods:q.rods,bait:q.bait,meal_sea:q.meal_sea,meal_fish:q.meal_fish,guests:f.guests.value}}
 function hr(t){var h=+t.slice(0,2),m=t.slice(3),mm=m==='00'?'':':'+m,h12=(h%12)||12;if(L==='en')return h12+mm+(h<12?' AM':' PM');return h12+mm+' '+(h<12?'الصبح':h<16?'الظهر':h<18?'العصر':'المغرب')}
 function opts(){var s=state(),d=s.date||add(ymd(new Date()),1),r=quote(Object.assign({},s,{date:d,trip:'day'}));if(!r.opts)r=quote(Object.assign({},s,{date:d,trip:'sunset'}));var o=r.opts||{};
  $('w_day').hidden=!o.day;$('w_sun').hidden=!o.sunset;$('noday').hidden=!!o.day||!s.date;
@@ -135,7 +140,7 @@ function calc(){var s=state(),r=s.date?quote(s):null;
 var AV={date:1,h24:1,boat:1,trip:1};
 f.addEventListener('change',function(e){if(AV[e.target.name])avail();else calc()});
 f.addEventListener('input',function(e){if(e.target.name==='date')avail();else if(!AV[e.target.name])calc()});
-document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var k=b.dataset.q,max=k==='rods'?10:20;q[k]=Math.max(0,Math.min(max,q[k]+Number(b.dataset.d)));$('q_'+k).textContent=q[k];calc()}});
+document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var k=b.dataset.q,max=k==='rods'?10:k==='bait'?20:CAP;q[k]=Math.max(0,Math.min(max,q[k]+Number(b.dataset.d)));$('q_'+k).textContent=q[k];calc()}});
 var BK=null;
 $('go').onclick=async function(){$('err').textContent='';var s=state();
  if(!s.date){$('err').textContent=T.errs.date;return}if(!f.name.value.trim()){$('err').textContent=T.errs.name;f.name.focus();return}

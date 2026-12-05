@@ -1,6 +1,6 @@
 // Price list for the online booking page. The same function runs on the server (authoritative)
 // and is injected into the page for the live total, so the two can never disagree.
-// o = {boat, trip: 'day'|'sunset', date: 'YYYY-MM-DD', holiday: bool, fishing, h24, rods, bait}
+// o = {boat, trip: 'day'|'sunset', date: 'YYYY-MM-DD', holiday: bool, fishing, h24, rods, bait, meal_sea, meal_fish}
 export function quote(o) {
   var P = {
     morgana: {cap: 10, addons: true,
@@ -26,7 +26,7 @@ export function quote(o) {
   var next = function (s) { var t = new Date(s + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
   if (!opts[trip]) return {ok: false, err: 'trip', season: season, opts: opts, cap: b.cap};
   var base = trip === 'sunset' ? S.sunset[fri || sat ? 1 : 0] : (S.day.length === 1 ? S.day[0] : S.day[idx]);
-  var add = {fishing: 2000, h24: S.h24 ? S.h24[idx] : 0, rod: season === 'summer' ? 200 : 100, bait: season === 'summer' ? 200 : 150};
+  var add = {meal_sea: 800, meal_fish: 350, fishing: 2000, h24: S.h24 ? S.h24[idx] : 0, rod: season === 'summer' ? 200 : 100, bait: season === 'summer' ? 200 : 150};
   var items = [{k: o.boat + '_' + trip, qty: 1, unit: base, amount: base}];
   var h24 = trip === 'day' && opts.h24 && !!o.h24;
   if (b.addons && trip === 'day' && o.fishing) items.push({k: 'fishing', qty: 1, unit: add.fishing, amount: add.fishing});
@@ -35,6 +35,9 @@ export function quote(o) {
   var rods = dayAdd ? Math.max(0, Math.min(10, parseInt(o.rods) || 0)) : 0, bait = dayAdd ? Math.max(0, Math.min(20, parseInt(o.bait) || 0)) : 0;
   if (rods) items.push({k: 'rod', qty: rods, unit: add.rod, amount: rods * add.rod});
   if (bait) items.push({k: 'bait', qty: bait, unit: add.bait, amount: bait * add.bait});
+  var ms = dayAdd ? Math.max(0, Math.min(b.cap, parseInt(o.meal_sea) || 0)) : 0, mf = dayAdd ? Math.max(0, Math.min(b.cap, parseInt(o.meal_fish) || 0)) : 0;
+  if (ms) items.push({k: 'meal_sea', qty: ms, unit: add.meal_sea, amount: ms * add.meal_sea});
+  if (mf) items.push({k: 'meal_fish', qty: mf, unit: add.meal_fish, amount: mf * add.meal_fish});
   var total = items.reduce(function (s, i) { return s + i.amount; }, 0);
   var start = o.date + 'T' + (trip === 'sunset' ? '16:00' : S.hours[0]);
   var end = h24 ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
@@ -51,4 +54,6 @@ export const ITEM_LABEL = {
   h24: {ar: 'تحويل الرحلة لـ 24 ساعة', en: 'Extend to 24 hours'},
   rod: {ar: 'سنارة', en: 'Fishing rod'},
   bait: {ar: 'طبق طعم (نص كيلو جمبري)', en: 'Bait plate (½ kg shrimp)'},
+  meal_sea: {ar: 'وجبة بحري (سمك، جمبري، كاليماري، رز وسلطات + مشروبات)', en: 'Seafood meal (fish, shrimp, calamari, rice & salads + drinks)'},
+  meal_fish: {ar: 'وجبة سمك (سمك، رز وسلطات + مشروبات)', en: 'Fish meal (fish, rice & salads + drinks)'},
 };
