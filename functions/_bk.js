@@ -23,15 +23,18 @@ export async function getCfg(env) {
   return {...DEFAULT_CFG, ...c, marinas};
 }
 
-// Returns {name, admin} for a valid key, else null.
-export async function who(env, request) {
+// Returns {name, admin, role} for a valid key, else null.
+// Captain keys only work where the caller passes {captain:true} (the captain app), never on the staff board.
+export async function who(env, request, opts = {}) {
   const key = request.headers.get('x-key') || '';
   if (key.length < 16) return null;
   const h = await sha256(key);
-  if (h === await env.BOATS.get('admin')) return {name: 'Peter', admin: true};
+  if (h === await env.BOATS.get('admin')) return {name: 'Peter', admin: true, role: 'admin'};
   const cfg = await getCfg(env);
   const s = (cfg.staff || []).find(x => x.keyHash === h);
-  return s ? {name: s.name, admin: false} : null;
+  if (!s) return null;
+  if (s.role === 'captain') return opts.captain ? {name: s.name, admin: false, role: 'captain', boats: s.boats || ['morgana']} : null;
+  return {name: s.name, admin: false, role: 'staff'};
 }
 export const deny = () => json({error: 'auth'}, 401);
 

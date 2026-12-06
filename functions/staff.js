@@ -38,7 +38,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 </style></head><body>
 <div id="login" hidden><h2 style="margin:0">حجوزات Morgana</h2><label>مفتاح الدخول<input id="k" type="password" autocomplete="current-password"></label><button class="pri" id="kgo">دخول</button><p class="err" id="kerr"></p></div>
 <div id="app" hidden>
-<header><h1>حجوزات Morgana</h1><span id="me"></span><button id="set" hidden>الإعدادات</button><button id="out">خروج</button></header>
+<header><h1>حجوزات Morgana</h1><span id="me"></span><a href="/captain" style="color:inherit;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;font-weight:600">📒 الريس والعهدة</a><button id="set" hidden>الإعدادات</button><button id="out">خروج</button></header>
 <main>
 <div class="tabs" id="tabs"></div>
 <div class="bar"><button id="prev">‹</button><b id="mon"></b><button id="next">›</button><button id="tod">النهارده</button>
@@ -85,6 +85,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <b>الريّسين</b><div id="caps"></div><button type="button" id="capAdd">+ ريس</button><button class="dark" type="button" id="capSave">حفظ الريّسين</button>
 <b>لوكيشن مارينا وادي الدوم</b><label>لينك جوجل مابس<input id="wadiMap" placeholder="https://maps.app.goo.gl/..."></label><button class="dark" type="button" id="mapSave">حفظ اللوكيشن</button>
 <b>الستاف</b><div id="stf"></div><div class="g2"><input id="stName" placeholder="اسم الموظف"><button class="dark" type="button" id="stAdd">اعمل مفتاح دخول</button></div><p class="msg" id="stKey" hidden></p>
+<b>تطبيق الريس</b><div class="g2"><input id="cpName" placeholder="اسم الريس (مثلاً محمد كمال)"><button class="dark" type="button" id="cpAdd">اعمل لينك للريس</button></div><p class="hint">الريس بيفتح اللينك مرة واحدة على موبايله، وبعدها يضيفه للشاشة الرئيسية زي التطبيق.</p>
 <p class="err" id="serr"></p><button type="button" onclick="dSet.close()">قفل</button></div></dialog>
 
 <script>
@@ -309,6 +310,7 @@ async function sset(body){const j=await api('/api/booking-settings',body);if(j.e
 $('#capSave').onclick=()=>sset({action:'captains',captains:[...document.querySelectorAll('#caps .g2')].map(r=>({name:r.querySelector('.cn').value,phone:r.querySelector('.cp').value}))});
 $('#mapSave').onclick=()=>sset({action:'marina',id:'wadi',map:$('#wadiMap').value.trim()});
 $('#stAdd').onclick=async()=>{const j=await sset({action:'add_staff',name:$('#stName').value});if(j){$('#stKey').hidden=false;$('#stKey').textContent='مفتاح '+$('#stName').value+' (ابعتهوله، مش هيظهر تاني):\n'+j.key+'\n\nاللينك: '+location.origin+'/staff';$('#stName').value='';$('#set').onclick()}};
+$('#cpAdd').onclick=async()=>{const n=$('#cpName').value.trim();if(!n)return;const j=await sset({action:'add_captain',name:n,boats:['morgana']});if(j){$('#stKey').hidden=false;$('#stKey').textContent='لينك تطبيق '+n+' (ابعتهوله على الواتساب، مش هيظهر تاني):\n'+location.origin+'/captain?k='+j.key;$('#cpName').value='';$('#set').onclick()}};
 document.addEventListener('click',async e=>{const r=e.target.closest('[data-rm]');if(r&&confirm('تشيل '+r.dataset.rm+'؟ مفتاحه هيبطل يشتغل.')){await sset({action:'remove_staff',name:r.dataset.rm});$('#set').onclick()}});
 if(KEY)load().catch(()=>logout());else logout();
 </script></body></html>`;

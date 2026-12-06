@@ -20,11 +20,18 @@ export async function onRequestPost({request, env}) {
     const key = rid(12) + '-' + rid(12);
     cfg.staff.push({name, keyHash: await sha256(key)});
     extra = {key};                       // shown once, only to the owner
+  } else if (body.action === 'add_captain') {
+    const name = String(body.name || '').trim().slice(0, 40);
+    if (!name || cfg.staff.some(s => s.name === name)) return json({error: 'name'}, 400);
+    const key = rid(12) + '-' + rid(12);
+    const boats = (Array.isArray(body.boats) && body.boats.length ? body.boats : ['morgana']).map(String);
+    cfg.staff.push({name, keyHash: await sha256(key), role: 'captain', boats});
+    extra = {key};
   } else if (body.action === 'remove_staff') {
     cfg.staff = cfg.staff.filter(s => s.name !== body.name);
   } else if (body.action === 'boats') {
     cfg.boats = (body.boats || []).map(b => ({id: String(b.id).replace(/[^a-z0-9-]/g, '').slice(0, 20), name: String(b.name).slice(0, 30), cap: Number(b.cap) || 0, marina: b.marina === 'wadi' ? 'wadi' : 'portrait'})).filter(b => b.id && b.name);
   } else return json({error: 'action'}, 400);
   await env.BOATS.put('cfg', JSON.stringify(cfg));
-  return json({ok: true, ...extra, captains: cfg.captains, marinas: cfg.marinas, staff: cfg.staff.map(s => s.name), boats: cfg.boats});
+  return json({ok: true, ...extra, captains: cfg.captains, marinas: cfg.marinas, staff: cfg.staff.map(s => s.name), roles: Object.fromEntries(cfg.staff.map(s => [s.name, s.role || 'staff'])), boats: cfg.boats});
 }
