@@ -183,6 +183,18 @@ function parseConfirm(raw){
     if(idx>=0)for(var k=idx+1;k<lines.length;k++){if(!/\d{6,}/.test(lines[k])){o.name=lines[k];break}}}
   var ti=lines.findIndex(function(l){return /^(من|from)\s*\d/i.test(l)}),bi=lines.findIndex(function(l){return /^(morgana|portofino|coquette)/i.test(l)});
   if(ti>=0&&bi>ti)o.note=lines.slice(ti+1,bi).map(function(l){return l.replace(/^[-–•]\s*/,'')}).join(' · ');
+  // replies under the message (cancel / refund / commission), as copied from WhatsApp
+  var pl=-1;lines.forEach(function(l,i){if(/^\+?[\d\s\-]{10,20}$/.test(l.replace(/^(mobile|موبايل|رقم)\s*:?\s*/i,''))&&l.replace(/\D/g,'').length>=10)pl=i});
+  var tail=pl>=0?lines.slice(pl+1):[];
+  var tt=tail.join(' ');
+  o.cancel=/(^|\s)(ال)?[اإأ]لغ[اى]ء?|اتلغ|ملغ[يى]|كنسل|cancel/i.test(tt);
+  o.refund=o.cancel&&/استرد|استرجاع|ترجيع|يرجع|رجوع|رد\s*(ال)?عربون|رجع|refund/i.test(tt)&&!/(بدون|من\s*غير|مفيش|مش|لا|no|without|non)\s*-?\s*(استرد|استرجاع|ترجيع|رد|رجوع|يرجع|refund)/i.test(tt);
+  var cm=t.match(/عمول[هة]\s*(?:خارجي[هة])?\s*:?\s*([\d,]+)/);o.commission=cm?num(cm[1]):0;
+  var gm=t.match(/(\d{1,3})\s*(?:افراد|أفراد|فرد|اشخاص|أشخاص|شخص|persons?|people|pax|guests?)/i);if(gm)o.guests=+gm[1];
+  if(o.name)o.name=o.name.replace(/^(mr|mrs|ms|miss|أ|ا|استاذ|أستاذ|مدام)\s*[:.\/]?\s*/i,'').trim();
+  if(o.name&&/^(ال)?[اإأ]لغاء|عمول/.test(o.name))o.name='';
+  var extra=tail.filter(function(l){return !/^\+?[\d\s\-]{10,20}$/.test(l)});
+  if(extra.length)o.note=[o.note,extra.join(' · ')].filter(Boolean).join(' · ');
   o.lang=/[a-z]{4}/i.test(t)&&/reservation/i.test(t)?'en':'ar';
   return o;
 }
@@ -191,18 +203,40 @@ $('#paste').onclick=()=>{$('#ptxt').value='';$('#pres').textContent='';dPaste.sh
 function splitMsgs(t){return t.split(/(?=رسال[هة]\s*تا?[أا]?كيد\s*الحجز|reservation\s*confirmation)/i).map(x=>x.trim()).filter(x=>/\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{2,4}/.test(x.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))))}
 function toBooking(o){const p=PRESET[o.trip];const next=p?p[2]:(o.t2<=o.t1?1:0);return {boat:o.boat,trip:o.trip,kind:o.kind,date:o.date,start:o.date+'T'+o.t1,end:addD(o.date,next)+'T'+o.t2,name:o.name||'',phone:o.phone||'',phone2:o.phone2||'',total:o.total||0,paid:o.paid||0,lang:o.lang,source:'واتساب',guests:'',captain:'',holiday:false,note:o.note||''}}
 $('#pgo').onclick=async()=>{const msgs=splitMsgs($('#ptxt').value);if(!msgs.length){$('#pres').textContent='مش لاقي تاريخ في الرسالة. اتأكد إنك لزقت رسالة تأكيد الحجز كاملة.';return}
- if(msgs.length===1){const o=parseConfirm(msgs[0]);dPaste.close();openEdit(null,o.date);autoPrice=false;
-  for(const k of['boat','trip','kind','name','total','paid','lang'])if(F[k]&&o[k]!==undefined&&o[k]!=='')F[k].value=o[k];
+ const parsed=msgs.map(parseConfirm);
+ if(parsed.length===1&&!parsed[0].cancel){const o=parsed[0];dPaste.close();openEdit(null,o.date);autoPrice=false;
+  for(const k of['boat','trip','kind','name','total','paid','lang','guests'])if(F[k]&&o[k]!==undefined&&o[k]!=='')F[k].value=o[k];
   F.phone.value=o.phone||'';F.phone2.value=o.phone2||'';F.source.value='واتساب';F.note.value=o.note||'';$('#ft1').value=o.t1;$('#ft2').value=o.t2;
   $('#fhint').textContent='اتملت من رسالة الواتساب — راجعها ودوس حفظ';$('#ft').textContent='حجز من رسالة واتساب';return}
- let ok=0,res=[],last=null;$('#pgo').disabled=true;
- for(const m of msgs){const o=parseConfirm(m),b=toBooking(o);
-  if(!b.name||!b.phone||!b.total){res.push('⚠️ '+(o.date||'?')+' '+(b.name||'')+': ناقص اسم أو موبايل أو سعر — اتسابت');continue}
+ // same booking pasted more than once (the message, then a reply like "الغاء" or "عمولة"): the later copy wins
+ const p9=x=>String(x||'').replace(/\D/g,'').slice(-9),key=o=>o.date+'|'+o.boat+'|'+(p9(o.phone)||o.name);
+ const merged=new Map();for(const o of parsed){const k=key(o),prev=merged.get(k);
+  if(prev){const n={...prev,...Object.fromEntries(Object.entries(o).filter(([,v])=>v!==''&&v!==0&&v!==undefined&&v!==false))};
+   n.cancel=prev.cancel||o.cancel;n.refund=prev.refund||o.refund;n.note=[prev.note,o.note].filter(Boolean).join(' · ').split(' · ').filter((v,i,a)=>a.indexOf(v)==i).join(' · ');merged.set(k,n)}
+  else merged.set(k,{...o})}
+ let ok=0,res=[],last=null;const day={};$('#pgo').disabled=true;
+ const existing=async(o)=>{if(!day[o.date]){const j=await api('/api/bookings?from='+o.date+'&to='+o.date);day[o.date]=(j&&j.list)||[]}
+  const m=day[o.date].filter(x=>x.boat==o.boat&&(p9(o.phone)&&p9(x.phone)==p9(o.phone)||x.name==o.name));return m.find(x=>x.status!='cancelled')||m[0]};
+ for(const o of [...merged.values()].sort((a,b)=>(b.cancel?1:0)-(a.cancel?1:0))){const b=toBooking(o);if(o.guests)b.guests=o.guests;if(o.commission)b.commission=o.commission;const tag=o.date+' '+boat(b.boat).name+' — '+(b.name||'?');
+  if(!b.name||!b.phone||!b.total){res.push('⚠️ '+tag+': ناقص اسم أو موبايل أو سعر — اتسابت');continue}
+  const ex=await existing(o);
+  if(o.cancel){
+   if(ex&&ex.status=='cancelled'){res.push('↩︎ '+tag+': متسجلة ملغية قبل كده');continue}
+   if(ex){const j=await api('/api/bookings/'+ex.id,{action:'cancel',refund:o.refund});if(j.ok){ok++;remember(ex.id,j.booking);last=j.booking}
+    res.push((j.ok?'❌ اتلغى ':'⚠️ ')+tag+(o.refund?' (العربون اترجع)':' (العربون مش راجع)'))}
+   else{const j=await api('/api/bookings',{...b,cancelled:true,refund:o.refund});if(j.ok){ok++;last=j.booking}
+    res.push((j.ok?'❌ اتسجل ملغي ':'⚠️ ')+tag+(o.refund?' (العربون اترجع)':' (العربون مش راجع)'))}
+   continue}
+  if(ex&&ex.status=='cancelled'){const j=await api('/api/bookings',b);if(j.ok){ok++;last=j.booking;res.push('✓ '+tag+' (كانت ملغية واتحجزت تاني)')}else res.push('⚠️ '+tag+': '+(j.error=='clash'?'اليوم محجوز لـ '+j.with.name:(j.fields||[j.error]).join(',')));continue}
+  if(ex){const ch=['paid','total','guests','commission'].some(k=>(b[k]||0)!=(ex[k]||0))||(b.note&&b.note!=ex.note);
+   if(!ch){res.push('↩︎ '+tag+': متسجلة قبل كده');continue}
+   const j=await api('/api/bookings/'+ex.id,{...ex,...b,captain:ex.captain,source:ex.source||b.source,lang:ex.lang,action:'update',force:true});
+   if(j.ok){ok++;remember(ex.id,j.booking);last=j.booking;res.push('✎ اتحدثت '+tag)}else res.push('⚠️ '+tag+': '+(j.fields||[j.error]).join(','));continue}
   const j=await api('/api/bookings',b);
-  if(j.ok){ok++;last=j.booking;res.push('✓ '+o.date+' '+boat(b.boat).name+' — '+b.name)}
-  else if(j.error==='clash')res.push('↩︎ '+o.date+' '+b.name+': متسجلة قبل كده أو اليوم محجوز ('+j.with.name+')');
-  else res.push('⚠️ '+o.date+' '+b.name+': '+(j.fields||[j.error]).join(','))}
- $('#pgo').disabled=false;$('#pres').textContent='اتسجل '+ok+' من '+msgs.length+'\n'+res.join('\n');if(last)goTo(last);await load()};
+  if(j.ok){ok++;last=j.booking;res.push('✓ '+tag)}
+  else if(j.error==='clash')res.push('↩︎ '+tag+': اليوم محجوز لـ '+j.with.name);
+  else res.push('⚠️ '+tag+': '+(j.fields||[j.error]).join(','))}
+ $('#pgo').disabled=false;$('#pres').textContent='اتنفذ '+ok+' من '+merged.size+(merged.size<msgs.length?' (فيه '+(msgs.length-merged.size)+' رسالة مكررة اتجمعت)':'')+'\n'+res.join('\n');if(last)goTo(last);await load()};
 // ---- messages
 function hl(t,lang){let h=+t.slice(0,2),mi=t.slice(3);const mm=mi=='00'?'':':'+mi;
  if(lang=='en'){const ap=h<12?'am':'pm';return ((h%12)||12)+mm+ap}
@@ -226,7 +260,7 @@ function custMsg(b){if(b.lang=='both'){const u=invUrl(b),dd=b.date.split('-').re
 async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
  if(!b.tok){const j=await api('/api/bookings/'+b.id,{action:'tok'});if(j.booking){Object.assign(b,j.booking)}}
  viewing=b;const bt=boat(b.boat),cap=CFG.captains.find(c=>c.name==b.captain),u=invUrl(b);
- $('#vt').textContent=bt.name+' · '+b.date.split('-').reverse().join('/')+(b.status=='cancelled'?' (ملغي)':b.status=='pending'?' (مستني عربون)':'');
+ $('#vt').textContent=bt.name+' · '+b.date.split('-').reverse().join('/')+(b.status=='cancelled'?(b.refund=='deposit'?' (ملغي · العربون اترجع)':' (ملغي · العربون مش راجع)'):b.status=='pending'?' (مستني عربون)':'');
  $('#vinfo').textContent=(b.confirmedBy?'✓ اتأكد بـ '+b.confirmedBy+' · ':'')+'سجّله: '+(b.by||'')+(b.source?' · من '+b.source:'')+(b.note?' · '+b.note:'');
  $('#vinv').src=u;$('#vopen').href=u;$('#vmsg').textContent=u;
  $('#wC').href=wa(b.phone,custMsg(b));$('#wG').href=wa('',conf(b)+'\n\n'+u);
@@ -241,7 +275,7 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
 $('#vconf').onclick=async()=>{const j=await api('/api/bookings/'+viewing.id,{action:'confirm',paid:$('#vpaid').value});if(j.error){$('#verr').textContent=j.error=='paid'?'اكتب المبلغ صح':j.error=='clash'?'اليوم محجوز لحد تاني':j.error;return}await load();openView(viewing.id)}
 $('#cp').onclick=()=>navigator.clipboard.writeText(invUrl(viewing)).then(()=>{$('#cp').textContent='اتنسخ ✓';setTimeout(()=>$('#cp').textContent='نسخ اللينك',1500)});
 $('#ved').onclick=()=>openEdit(viewing);
-$('#vcx').onclick=async()=>{const a=viewing.status=='cancelled'?'restore':'cancel';if(a=='cancel'&&!confirm('تلغي الحجز ده؟'))return;const j=await api('/api/bookings/'+viewing.id,{action:a});if(j.error){$('#verr').textContent=j.error=='clash'?'المركب اتحجز في نفس الوقت':j.error;return}dView.close();load()};
+$('#vcx').onclick=async()=>{const a=viewing.status=='cancelled'?'restore':'cancel';if(a=='cancel'&&!confirm('تلغي الحجز ده؟'))return;const refund=a=='cancel'&&viewing.paid>0&&confirm('هترجّع العربون للعميل؟\nOK = أيوه هيترجع · Cancel = لأ مش راجع');const j=await api('/api/bookings/'+viewing.id,{action:a,refund});if(j.error){$('#verr').textContent=j.error=='clash'?'المركب اتحجز في نفس الوقت':j.error;return}dView.close();load()};
 $('#vdel').onclick=async()=>{if(!confirm('مسح نهائي للحجز؟ مش هيرجع تاني.'))return;await api('/api/bookings/'+viewing.id,{action:'delete'});dView.close();load()};
 // ---- settings (owner)
 function capRow(c){return '<div class="g2" style="margin-bottom:6px"><input class="cn" placeholder="اسم الريس" value="'+esc(c.name)+'"><input class="cp" placeholder="موبايل" value="'+esc(loc(c.phone))+'"></div>'}

@@ -13,6 +13,7 @@ export async function onRequestPost({request, env, params}) {
   const log = (old.log || []).concat({t: Date.now(), by: me.name, a: body.action});
   if (body.action === 'cancel' || body.action === 'restore') {
     const b = {...old, status: body.action === 'cancel' ? 'cancelled' : 'confirmed', log};
+    if (body.action === 'cancel') b.refund = body.refund ? 'deposit' : 'none'; else delete b.refund;
     if (b.status === 'confirmed') { const c = await clash(env, b); if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409); }
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
     return json({ok: true, booking: b});
