@@ -16,6 +16,7 @@ export async function shape(env, body, prev = {}) {
     guests: num(body.guests), total: num(body.total), paid: num(body.paid),
     captain: clean(body.captain, 60), lang: ['en', 'ar'].includes(body.lang) ? body.lang : 'both',
     holiday: !!body.holiday, note: clean(body.note, 400), source: clean(body.source, 30),
+    commission: num(body.commission ?? prev.commission),
   };
   const bad = [];
   if (!cfg.boats.some(x => x.id === b.boat)) bad.push('boat');
@@ -44,7 +45,8 @@ export async function onRequestPost({request, env}) {
   const body = await request.json().catch(() => ({}));
   const {b, bad} = await shape(env, body, {id: rid(10), tok: rid(14), created: Date.now(), by: me.name, status: 'confirmed'});
   if (bad.length) return json({error: 'invalid', fields: bad}, 400);
-  const c = await clash(env, b);
+  if (body.cancelled) { b.status = 'cancelled'; b.refund = body.refund ? 'deposit' : 'none'; b.log = [{t: Date.now(), by: me.name, a: 'cancel'}]; }
+  const c = b.status === 'cancelled' ? null : await clash(env, b);
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
   await env.BOATS.put('bi:' + b.id, b.date);
