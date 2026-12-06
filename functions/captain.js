@@ -63,6 +63,7 @@ function balHtml(){var b=D.balance;return '<div class="bal"><span>'+(b>=0?'مع�
 function render(){var staff=D.me.role!='captain';
  var h='<header><div class="t"><span>Morgana · الريس</span><small>'+esc(D.me.name)+'</small></div>'+balHtml()+'</header><main>';
  if(TAB=='trips'){
+  h+=installBar();
   var td=D.today,groups={};D.trips.forEach(function(t){var d=t.start.slice(0,10);(groups[d]=groups[d]||[]).push(t)});
   var ds=Object.keys(groups).sort(),up=ds.filter(function(d){return d>=td}),past=ds.filter(function(d){return d<td}).reverse();
   if(!ds.length)h+='<div class="card mute">مفيش رحلات الأيام دي.</div>';
@@ -105,21 +106,22 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  var date=r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:(bk?bk.start.slice(0,10):(p.date||D.today));
  if(!bk&&p.type=='trip'){var same=D.trips.filter(function(t){return t.start.slice(0,10)==date&&!t.closed});if(same.length==1)bk=same[0]}
  var isU=function(k){return p.read&&(r[k]==null||unc.indexOf(k)>=0)};
- var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||''}});
- var opts=function(sel){return Object.keys(D.cats).map(function(k){return '<option value="'+k+'"'+(k==sel?' selected':'')+'>'+D.cats[k]+'</option>'}).join('')};
+ var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||''}});var tripEx=exs.filter(function(x){return x.cat=='trip'}).reduce(function(a,x){return a+(+x.amount||0)},0);exs=exs.filter(function(x){return x.cat!='trip'});
+ var opts=function(sel){return Object.keys(D.cats).filter(function(k){return k!='trip'}).map(function(k){return '<option value="'+k+'"'+(k==sel?' selected':'')+'>'+D.cats[k]+'</option>'}).join('')};
  var trips=D.trips.filter(function(t){return t.start.slice(0,10)==date});
  var h='<header><b>'+(p.type=='expense'?'مصروف من غير رحلة':p.entry?'تعديل التقفيل':'تقفيل الرحلة')+'</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>';
  if(p.preview||p.img)h+='<img class="photo" src="'+(p.preview||('/api/captain/img/'+p.img+'?k='+encodeURIComponent(K)))+'" alt="">';
  if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بحفظ الصورة…</span></div>';
  else{
   if(p.readFail)h+='<div class="alert">ما عرفتش أقرا الورقة كويس. اكتب الأرقام بإيدك، والصورة اتحفظت مع التقفيل.</div>';
-  else if(!p.read&&(p.preview||p.img)&&!p.entry)h+='<div class="card">📝 بص على الورقة واكتب الأرقام تحت. الصورة اتحفظت مع التقفيل.</div>';
+  else if(!p.read&&(p.preview||p.img)&&!p.entry)h+='<div class="card">📝 <b>اكتب الأرقام من الورقة</b> في الخانات تحت (رحلة، ريس، بحري، مصاريف رحلة). الصورة اتحفظت مع التقفيل.</div>';
   else if(p.read)h+='<div class="card mute">قريت الأرقام من الورقة. <b>راجعها</b> قبل الحفظ، والخانات الصفرا اتأكد منها.</div>';
   h+='<div class="card"><div class="g2"><div class="f"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
    (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(BOAT[t.boat])+' · '+esc(t.name)+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div>'+
    (p.type=='trip'?'<div class="g2"><div class="f'+(isU('trip')?' unc':'')+'"><label>اتحصّل كاش (رحلة)</label><input id="fc" inputmode="numeric" value="'+(r.trip!=null?r.trip:(bk?bk.rest:''))+'"></div><div class="f"><label>اتحصّل انستاباي</label><input id="fi" inputmode="numeric" value="'+(p.entry?p.entry.insta||'':'')+'"></div></div>'+(bk?'<div class="mute">المفروض يتحصّل '+fmt(bk.rest)+' ج</div>':''):'')+
    '<div class="g2"><div class="f'+(isU('captain')?' unc':'')+'"><label>ريس</label><input id="fr" inputmode="numeric" value="'+(r.captain!=null?r.captain:(p.type=='trip'?550:''))+'"></div><div class="f'+(isU('sailor')?' unc':'')+'"><label>بحري</label><input id="fs" inputmode="numeric" value="'+(r.sailor!=null?r.sailor:(p.type=='trip'?300:''))+'"></div></div></div>'+
-   '<div class="card"><b>المصاريف</b><div id="exl">'+exs.map(function(x){return exRow(x,opts)}).join('')+'</div><button class="b w" id="exa">+ مصروف</button></div>'+
+   '<div class="card"><div class="f"><label><b>مصاريف رحلة</b> (اللي في آخر الورقة)</label><input id="ft" inputmode="numeric" placeholder="0" value="'+(tripEx||'')+'" style="font-size:1.2rem"></div></div>'+
+   '<div class="card"><b>مصاريف تانية</b> <span class="mute">بنزين، زيت، طعم، تصريح…</span><div id="exl">'+exs.map(function(x){return exRow(x,opts)}).join('')+'</div><button class="b w" id="exa">+ مصروف تاني</button></div>'+
    '<div class="card"><div class="f"><label>ملاحظة</label><textarea id="fn" rows="2">'+esc(p.entry?p.entry.note:'')+'</textarea></div></div>'+
    '<div class="sum" id="sum"></div>'+(p.read&&(r.net!=null||r.total!=null)?'<div class="mute" id="paper">في الورقة: '+(r.net!=null?'الصافي '+fmt(r.net):'')+(r.total!=null?' · الإجمالي '+fmt(r.total):'')+'</div>':'')+
    '<div id="ferr"></div><button class="b g" id="fsave" style="padding:16px;font-size:1.1rem">✓ حفظ</button>'+(p.entry&&D.me.role!='captain'?'<button class="b w" id="fdel" style="color:var(--bad)">مسح التقفيل ده</button>':'');
@@ -134,7 +136,7 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  calc()}
 function exRow(x,opts){return '<div class="ex" style="margin-bottom:8px"><select>'+opts(x.cat)+'</select><input inputmode="numeric" placeholder="المبلغ" value="'+(x.amount||'')+'"><button type="button" data-rmx>×</button>'+(x.note&&x.note!=D.cats[x.cat]?'<input type="hidden" value="'+esc(x.note)+'">':'')+'</div>'}
 function num(id){var e=$(id);return e?Math.max(0,parseInt(String(e.value).replace(/[^\d]/g,''))||0):0}
-function exs(){return [].slice.call(document.querySelectorAll('#exl .ex')).map(function(r){var i=r.querySelectorAll('input');return{cat:r.querySelector('select').value,amount:Math.max(0,parseInt(String(i[0].value).replace(/[^\d]/g,''))||0),note:i[1]?i[1].value:''}}).filter(function(x){return x.amount>0})}
+function exs(){var t=num('#ft');return (t?[{cat:'trip',amount:t,note:'مصاريف رحلة'}]:[]).concat([].slice.call(document.querySelectorAll('#exl .ex')).map(function(r){var i=r.querySelectorAll('input');return{cat:r.querySelector('select').value,amount:Math.max(0,parseInt(String(i[0].value).replace(/[^\d]/g,''))||0),note:i[1]?i[1].value:''}}).filter(function(x){return x.amount>0}))}
 function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs')+exs().reduce(function(a,x){return a+x.amount},0),net=cash-sp;
  var prev=D.balance-(F.entry?F.entry.delta:0),after=prev+net;
  $('#sum').innerHTML='<div class="row"><span>اتحصّل كاش</span><b>'+fmt(cash)+'</b></div><div class="row"><span>اتصرف (ريس + بحري + مصاريف)</span><b>'+fmt(sp)+'</b></div><div class="row"><span><b>الصافي</b></span><b class="'+(net>=0?'pos':'neg')+'">'+(net<0?'−':'')+fmt(Math.abs(net))+'</b></div><div class="row mute"><span>العهدة قبل</span><span>'+(prev>=0?'معاه ':'ليه ')+fmt(Math.abs(prev))+'</span></div><div class="row"><span><b>العهدة بعد</b></span><b>'+(after>=0?'معاه ':'ليه ')+fmt(Math.abs(after))+'</b></div>';
@@ -146,6 +148,12 @@ async function save(){var b=$('#fsave');b.disabled=true;b.innerHTML='<span class
 function openEntry(id){var e=D.ledger.find(function(x){return x.id==id});if(!e)return;if(e.type=='handover'){if(D.me.role!='captain'&&confirm('تمسح التسليم ده ('+fmt(e.amount)+')؟'))api('/api/captain',{action:'delete',id:id}).then(load);return}openForm({type:e.type,entry:e})}
 async function handover(){var a=prompt('استلمت كام من الريس؟');if(!a)return;var n=parseInt(String(a).replace(/[^\d]/g,''))||0;if(!n)return;var note=prompt('ملاحظة (اختياري)')||'';await api('/api/captain',{type:'handover',date:D.today,amount:n,note:note});await load();toast('اتسجل ✓')}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:20px;inset-inline:20px;z-index:50;background:#1f8a5b;color:#fff;padding:12px;border-radius:14px;text-align:center;font-weight:700';document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
+var DEFER=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();DEFER=e;var b=document.getElementById('inst');if(b)b.hidden=false});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/captain-sw.js',{scope:'/captain'}).catch(function(){});
+var STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+function installBar(){if(STANDALONE)return '';var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ return '<div class="card" id="instCard" style="background:#e9f3f5"><b>📲 نزّل التطبيق على موبايلك</b>'+(ios?'<span class="mute">من سفاري: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».</span>':'<button class="b p" id="inst"'+(DEFER?'':' hidden')+'>تثبيت التطبيق</button><span class="mute" id="instHint">'+(DEFER?'':'لو الزرار مش ظاهر: من قايمة كروم ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')+'</span>')+'</div>'}
+document.addEventListener('click',async function(e){if(e.target&&e.target.id=='inst'&&DEFER){DEFER.prompt();var r=await DEFER.userChoice;DEFER=null;if(r.outcome=='accepted'){var c=document.getElementById('instCard');if(c)c.remove()}}});
 load().catch(function(){});
 </script></body></html>`;
 
