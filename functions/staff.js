@@ -18,6 +18,8 @@ main{max-width:1200px;margin:auto;padding:14px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dow{font-size:.8rem;color:var(--mute);text-align:center}
 .day{min-width:0;overflow:hidden;background:var(--salt);border-radius:12px;min-height:92px;padding:6px;border:1px solid var(--line)}.day.out{opacity:.4}.day.today{outline:2px solid var(--coral)}
 .day .n{font-size:.8rem;color:var(--mute);display:flex;justify-content:space-between}.day .n button{padding:0 7px;border-radius:7px;font-size:.8rem}
+.sl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;margin-top:4px}.sl button{border:0;border-radius:6px;padding:3px 2px;font-size:.66rem;line-height:1.15;display:grid;cursor:pointer;min-width:0;overflow:hidden}.sl i{font-style:normal;font-size:.6rem;opacity:.85;white-space:nowrap}.sl .free{background:#e3f4ea;color:#1f6b45}.sl .busy{background:#c2453d;color:#fff}.day.out .sl{visibility:hidden}
+@media(max-width:700px){.sl i{display:none}.sl button{font-size:.58rem}}
 .chip{display:block;width:100%;text-align:start;margin-top:4px;padding:4px 6px;border-radius:8px;font-size:.78rem;border:0;color:#fff;background:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chip.portofino2{background:#6a4c93}.chip.coquette{background:#b5651d}.chip.x{background:#9aa5a8;text-decoration:line-through}.chip.p{background:repeating-linear-gradient(45deg,#d9a21f,#d9a21f 6px,#c99212 6px,#c99212 12px)}.pend{background:#fff6e0;border:1px solid #f0d27a;border-radius:12px;padding:12px;display:grid;gap:8px}.pend img{max-width:100%;max-height:340px;border-radius:8px;justify-self:start}.chip.cont{opacity:.6}
 .list{display:grid;gap:8px;margin-top:16px}.row{background:var(--salt);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;cursor:pointer}
@@ -115,17 +117,22 @@ function suggest(b){ // returns [price, note] — Morgana price list; others are
  if(s=='winter'){if(t=='day')return[(fri?5500:sat?4500:3500)+fish,'سعر الشتاء'];if(t=='h24m'||t=='h24e')return[(fri?9000:sat?7000:6000)+fish,'سعر 24 ساعة شتاء'];}
  else{if(t=='day')return[(fri?12000:sat?8500:(dw==0||dw==4)?7000:6000)+fish,'سعر الصيف'];if(t=='sunset')return[(fri||sat)?2500:2000,'غروب صيف'];}
  return [0,'السعر يتكتب بالإيد للرحلة دي']}
+// The three bookable periods of a day: 6 AM–4 PM, 4–6 PM, 6 PM–6 AM next day
+const SLOTS=[['day','06:00','16:00',0,'صباحي','6ص–4م'],['sunset','16:00','18:00',0,'غروب','4–6م'],['night6','18:00','06:00',1,'مسائي','6م–6ص']];
+function slots(f,s){return '<div class="sl">'+SLOTS.map(([k,a,z,nx,lab,tm])=>{const from=s+'T'+a,to=addD(s,nx)+'T'+z;
+ const by=LIST.find(b=>b.boat==f&&b.status!='cancelled'&&b.start<to&&from<b.end);
+ return '<button class="'+(by?'busy':'free')+'"'+(by?' data-id="'+by.id+'" title="محجوز: '+esc(by.name)+'"':' data-slot="'+k+'" data-d="'+s+'" title="'+lab+' '+tm+' — متاح، دوس عشان تحجز"')+'><b>'+lab+'</b><i>'+tm+'</i></button>'}).join('')+'</div>'}
 function render(){const y=cur.getFullYear(),m=cur.getMonth(),f=BOAT;$('#tabs').innerHTML=CFG.boats.map(b=>'<button class="'+b.id+(b.id==f?' on':'')+'" data-boat="'+b.id+'">'+b.name+'<small>'+b.cap+' فرد</small></button>').join('');$('#mon').textContent=AR_M[m]+' '+y;
  const first=new Date(y,m,1),start=new Date(first);start.setDate(1-first.getDay());const today=ymd(new Date());let h=AR_D.map(d=>'<div class="dow">'+d+'</div>').join('');
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);
   const items=LIST.filter(b=>b.boat==f&&b.start.slice(0,10)<=s&&b.end.slice(0,10)>=s&&!(b.end.slice(0,10)==s&&b.end.slice(11)<='08:00'&&b.start.slice(0,10)!=s));
-  h+='<div class="day'+(d.getMonth()!=m?' out':'')+(s==today?' today':'')+'"><div class="n"><span>'+d.getDate()+'</span><button data-new="'+s+'" title="حجز جديد">+</button></div>'+
+  h+='<div class="day'+(d.getMonth()!=m?' out':'')+(s==today?' today':'')+'"><div class="n"><span>'+d.getDate()+'</span><button data-new="'+s+'" title="حجز جديد">+</button></div>'+slots(f,s)+
    items.map(b=>'<button class="chip '+b.boat+(b.status=='cancelled'?' x':b.status=='pending'?' p':'')+(b.start.slice(0,10)!=s?' cont':'')+'" data-id="'+b.id+'" title="'+boat(b.boat).name+' '+b.start.slice(11)+'">'+esc(b.name)+' · '+(tripLab(b,'ar')||'يوم')+'</button>').join('')+'</div>'}
  $('#cal').innerHTML=h;
  const up=LIST.filter(b=>b.status!='cancelled'&&b.end.slice(0,10)>=today&&b.boat==f);
  $('#up').innerHTML=up.map(b=>{const rest=b.total-b.paid;return '<div class="row" data-id="'+b.id+'"><b>'+b.date.split('-').reverse().join('/')+'</b><span>'+boat(b.boat).name+'</span><span>'+tripLab(b,'ar')+'</span><span>'+esc(b.name)+'</span><span class="s">'+loc(b.phone)+'</span><span class="tag'+(rest?' due':'')+'">'+(b.status=='pending'?'⏳ مستني عربون'+(b.receipt?' · رفع التحويل':''):rest?'باقي '+fmt(rest):'مدفوع بالكامل')+'</span><span class="s">'+esc(b.by||'')+'</span></div>'}).join('')||'<p class="hint">مفيش حجوزات جاية.</p>'}
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-document.addEventListener('click',e=>{const t=e.target.closest('[data-boat]');if(t){BOAT=t.dataset.boat;try{localStorage.setItem('mb',BOAT)}catch(x){}return render()}const n=e.target.closest('[data-new]');if(n)return openEdit(null,n.dataset.new);const c=e.target.closest('[data-id]');if(c)openView(c.dataset.id)});
+document.addEventListener('click',e=>{const t=e.target.closest('[data-boat]');if(t){BOAT=t.dataset.boat;try{localStorage.setItem('mb',BOAT)}catch(x){}return render()}const n=e.target.closest('[data-new]');if(n)return openEdit(null,n.dataset.new);const sl=e.target.closest('[data-slot]');if(sl){openEdit(null,sl.dataset.d);F.trip.value=sl.dataset.slot;applyPreset();return}const c=e.target.closest('[data-id]');if(c)openView(c.dataset.id)});
 $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);load()};$('#next').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);load()};
 $('#tod').onclick=()=>{cur=new Date();load()};$('#add').onclick=()=>openEdit(null,ymd(new Date()));
 // ---- form
