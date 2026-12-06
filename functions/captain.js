@@ -33,7 +33,7 @@ nav button{border:0;background:none;padding:12px 4px 10px;font-weight:600;color:
 .f input,.f select,.f textarea{width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font-size:1.05rem}
 .f input[inputmode=numeric]{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
 .g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.unc input,.unc select{border-color:var(--warn);background:#fff8e6}.unc label::after{content:" · اتأكد من الرقم";color:var(--warn);font-weight:700}
+.unc input,.unc select,.ex.unc input{border-color:var(--warn);background:#fff8e6}.unc label::after{content:" · اتأكد من الرقم";color:var(--warn);font-weight:700}
 .ex{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;gap:8px;align-items:center}.ex button{border:0;background:#fbe9e7;color:var(--bad);border-radius:10px;width:40px;height:44px;font-size:1.2rem}
 .sum{display:grid;gap:4px;background:#fff;border-radius:14px;padding:12px}.sum .row b{font-variant-numeric:tabular-nums}
 .alert{background:#fff4f2;border:1px solid #f3c6bf;color:#8b2c22;border-radius:12px;padding:10px;font-size:.9rem}
@@ -105,22 +105,23 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  if(p.entry){var e=p.entry;r={date:e.date,trip:e.cash,captain:e.captain,sailor:e.sailor,expenses:e.expenses.map(function(x){return{label:x.note||D.cats[x.cat],cat:x.cat,amount:x.amount}})};bk=D.trips.find(function(t){return t.id==e.bookingId})||null;p.img=p.img||e.img}
  var date=r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:(bk?bk.start.slice(0,10):(p.date||D.today));
  if(!bk&&p.type=='trip'){var same=D.trips.filter(function(t){return t.start.slice(0,10)==date&&!t.closed});if(same.length==1)bk=same[0]}
- var isU=function(k){return p.read&&(r[k]==null||unc.indexOf(k)>=0)};
- var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||''}});var tripEx=exs.filter(function(x){return x.cat=='trip'}).reduce(function(a,x){return a+(+x.amount||0)},0);exs=exs.filter(function(x){return x.cat!='trip'});
+ var isU=function(k){return p.read&&unc.split(' ').indexOf(k)>=0};
+ var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||'',unsure:x.unsure}});var tripEx=(r.trip_expenses||0)+exs.filter(function(x){return x.cat=='trip'}).reduce(function(a,x){return a+(+x.amount||0)},0);exs=exs.filter(function(x){return x.cat!='trip'});
  var opts=function(sel){return Object.keys(D.cats).filter(function(k){return k!='trip'}).map(function(k){return '<option value="'+k+'"'+(k==sel?' selected':'')+'>'+D.cats[k]+'</option>'}).join('')};
  var trips=D.trips.filter(function(t){return t.start.slice(0,10)==date});
  var h='<header><b>'+(p.type=='expense'?'مصروف من غير رحلة':p.entry?'تعديل التقفيل':'تقفيل الرحلة')+'</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>';
  if(p.preview||p.img)h+='<img class="photo" src="'+(p.preview||('/api/captain/img/'+p.img+'?k='+encodeURIComponent(K)))+'" alt="">';
- if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بحفظ الصورة…</span></div>';
+ if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بقرا الورقة…</span></div>';
  else{
   if(p.readFail)h+='<div class="alert">ما عرفتش أقرا الورقة كويس. اكتب الأرقام بإيدك، والصورة اتحفظت مع التقفيل.</div>';
   else if(!p.read&&(p.preview||p.img)&&!p.entry)h+='<div class="card">📝 <b>اكتب الأرقام من الورقة</b> في الخانات تحت (رحلة، ريس، بحري، مصاريف رحلة). الصورة اتحفظت مع التقفيل.</div>';
-  else if(p.read)h+='<div class="card mute">قريت الأرقام من الورقة. <b>راجعها</b> قبل الحفظ، والخانات الصفرا اتأكد منها.</div>';
-  h+='<div class="card"><div class="g2"><div class="f"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
+  else if(p.read){var nU=(r.unclear||[]).filter(function(k){return k!='sum'}).length+(r.expenses||[]).filter(function(x){return x.unsure}).length;
+   h+='<div class="card" style="background:'+(nU||unc.indexOf('sum')>=0?'#fff8e6':'#e3f4ea')+'">✨ <b>الأرقام اتكتبت من الورقة.</b> '+(nU?'فيه <b>'+nU+'</b> خانة <span style="background:#fff8e6;border:1px solid var(--warn);border-radius:6px;padding:0 6px">صفرا</span> مش متأكد منها — راجعها على الورقة وصلّحها لو غلط.':'راجعها بسرعة ودوس حفظ.')+(unc.indexOf('sum')>=0?'<br>⚠️ الأرقام مش جايبة نفس "الصافي" المكتوب في الورقة — في رقم غلط في القراية أو في الورقة نفسها.':'')+'</div>'}
+  h+='<div class="card"><div class="g2"><div class="f'+(isU('date')?' unc':'')+'"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
    (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(BOAT[t.boat])+' · '+esc(t.name)+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div>'+
    (p.type=='trip'?'<div class="g2"><div class="f'+(isU('trip')?' unc':'')+'"><label>اتحصّل كاش (رحلة)</label><input id="fc" inputmode="numeric" value="'+(r.trip!=null?r.trip:(bk?bk.rest:''))+'"></div><div class="f"><label>اتحصّل انستاباي</label><input id="fi" inputmode="numeric" value="'+(p.entry?p.entry.insta||'':'')+'"></div></div>'+(bk?'<div class="mute">المفروض يتحصّل '+fmt(bk.rest)+' ج</div>':''):'')+
    '<div class="g2"><div class="f'+(isU('captain')?' unc':'')+'"><label>ريس</label><input id="fr" inputmode="numeric" value="'+(r.captain!=null?r.captain:(p.type=='trip'?550:''))+'"></div><div class="f'+(isU('sailor')?' unc':'')+'"><label>بحري</label><input id="fs" inputmode="numeric" value="'+(r.sailor!=null?r.sailor:(p.type=='trip'?300:''))+'"></div></div></div>'+
-   '<div class="card"><div class="f"><label><b>مصاريف رحلة</b> (اللي في آخر الورقة)</label><input id="ft" inputmode="numeric" placeholder="0" value="'+(tripEx||'')+'" style="font-size:1.2rem"></div></div>'+
+   '<div class="card"><div class="f'+(isU('trip_expenses')?' unc':'')+'"><label><b>مصاريف رحلة</b> (اللي في آخر الورقة)</label><input id="ft" inputmode="numeric" placeholder="0" value="'+(tripEx||'')+'" style="font-size:1.2rem"></div></div>'+
    '<div class="card"><b>مصاريف تانية</b> <span class="mute">بنزين، زيت، طعم، تصريح مخابرات، ترخيص بحري، صيانة…</span><div id="exl">'+exs.map(function(x){return exRow(x,opts)}).join('')+'</div><button class="b w" id="exa">+ مصروف تاني</button></div>'+
    '<div class="card"><div class="f"><label>ملاحظة</label><textarea id="fn" rows="2">'+esc(p.entry?p.entry.note:'')+'</textarea></div></div>'+
    '<div class="sum" id="sum"></div>'+(p.read&&(r.net!=null||r.total!=null)?'<div class="mute" id="paper">في الورقة: '+(r.net!=null?'الصافي '+fmt(r.net):'')+(r.total!=null?' · الإجمالي '+fmt(r.total):'')+'</div>':'')+
@@ -134,7 +135,7 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  $('#fd').onchange=function(){F.date=$('#fd').value;F.read=Object.assign({},F.read||{},{date:F.date});};
  $('#fsave').onclick=save;var del=$('#fdel');if(del)del.onclick=async function(){if(!confirm('تمسح التقفيل ده؟'))return;await api('/api/captain',{action:'delete',id:p.entry.id});sh.classList.remove('on');load()};
  calc()}
-function exRow(x,opts){return '<div class="ex" style="margin-bottom:8px"><select>'+opts(x.cat)+'</select><input inputmode="numeric" placeholder="المبلغ" value="'+(x.amount||'')+'"><button type="button" data-rmx>×</button>'+(x.note&&x.note!=D.cats[x.cat]?'<input type="hidden" value="'+esc(x.note)+'">':'')+'</div>'}
+function exRow(x,opts){return '<div class="ex'+(x.unsure?' unc':'')+'" style="margin-bottom:8px"><select>'+opts(x.cat)+'</select><input inputmode="numeric" placeholder="المبلغ" value="'+(x.amount||'')+'"><button type="button" data-rmx>×</button>'+(x.note&&x.note!=D.cats[x.cat]?'<input type="hidden" value="'+esc(x.note)+'">':'')+'</div>'}
 function num(id){var e=$(id);return e?Math.max(0,parseInt(String(e.value).replace(/[^\d]/g,''))||0):0}
 function exs(){var t=num('#ft');return (t?[{cat:'trip',amount:t,note:'مصاريف رحلة'}]:[]).concat([].slice.call(document.querySelectorAll('#exl .ex')).map(function(r){var i=r.querySelectorAll('input');return{cat:r.querySelector('select').value,amount:Math.max(0,parseInt(String(i[0].value).replace(/[^\d]/g,''))||0),note:i[1]?i[1].value:''}}).filter(function(x){return x.amount>0}))}
 function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs')+exs().reduce(function(a,x){return a+x.amount},0),net=cash-sp;

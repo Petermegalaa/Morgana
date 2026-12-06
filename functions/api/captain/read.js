@@ -34,14 +34,68 @@ export async function onRequestPost({request, env}) {
   const img = rid(12);
   await env.BOATS.put('lgimg:' + img, buf, {metadata: {by: me.name, t: Date.now()}});
   const m = new URL(request.url).searchParams.get('m');
+  if (env.GEMINI_API_KEY && !m) {
+    const g = await gemini(env, new Uint8Array(buf));
+    return json({ok: true, img, read: g.read, model: g.model, ai: true, error: g.error});
+  }
   // Workers AI vision models tested on real captain papers (Dec 2026) could not read Arabic handwriting reliably,
-  // so automatic reading stays off unless PAPER_AI is set (or a model is asked for explicitly by staff for testing).
-  if (!env.AI || (!env.PAPER_AI && !m)) return json({ok: true, img, read: null, ai: false});
+  // so without a Gemini key automatic reading stays off (staff can still test a model with ?m=).
+  if (!env.AI || !m) return json({ok: true, img, read: null, ai: false});
   const model = MODELS.includes(m) ? m : MODELS[0];
   const out = await ask(env, model, new Uint8Array(buf));
   let read = null;
   if (out && typeof out === 'object' && 'trip' in out) read = out;
   else { const mm = String(typeof out === 'string' ? out : JSON.stringify(out || '')).match(/\{[\s\S]*\}/); try { read = mm ? JSON.parse(mm[0]) : null; } catch (e) { read = null; } }
-  if (read && !sane(read)) read = null;      // never prefill made-up numbers
   return json({ok: true, img, read, model, raw: m ? out : undefined});
+}
+
+// Google Gemini reads Arabic handwriting far better. It returns its best guess for every box plus how sure it is;
+// unsure boxes (and boxes that don't add up) are flagged for the captain to check.
+const GPROMPT = `You are reading a photo of a handwritten Arabic daily cash sheet written by an Egyptian boat captain.
+Digits are usually Arabic-Indic (٠١٢٣٤٥٦٧٨٩). A dot or small circle after digits is a zero (e.g. ٦٥. = 650, ٢٥.. = 2500). Amounts are Egyptian pounds and are almost always multiples of 50.
+Layout (right to left): a date at the top (التاريخ, e.g. ٢٠٢٦/١١/١٤ = 2026-11-14). A table with columns:
+ رحلة = cash collected from the customer on the boat; ريس = captain wage; بحري = sailor wage;
+ and at the far left مصاريف / مصروف رحلة / مصاريف رحلة = expenses. Under the expenses header there may be several lines, each an amount and a word
+ (بنزين petrol, زيت oil, طعم bait, سنانير rods, أكل food, تلج ice, تصريح permit, ترخيص license, صيانة maintenance, تاكسي/مواصلات taxi). If a line says مصاريف رحلة (trip costs) put it in trip_expenses.
+Under the table: صافي = net, + باقي معاه = balance carried from before, اجمالي = total. "باقي لحبيب" or "لـ..." after a number means money owed TO the captain (make it negative).
+Give your BEST GUESS for every value even if unsure (never leave a written number empty), and a confidence from 0 to 1 for each.
+If a box is empty or not written use null with confidence 1.`;
+const GSCHEMA = {type: 'OBJECT', properties: {
+  date: {type: 'STRING'}, date_conf: {type: 'NUMBER'},
+  trip: {type: 'NUMBER', nullable: true}, trip_conf: {type: 'NUMBER'},
+  captain: {type: 'NUMBER', nullable: true}, captain_conf: {type: 'NUMBER'},
+  sailor: {type: 'NUMBER', nullable: true}, sailor_conf: {type: 'NUMBER'},
+  trip_expenses: {type: 'NUMBER', nullable: true}, trip_expenses_conf: {type: 'NUMBER'},
+  expenses: {type: 'ARRAY', items: {type: 'OBJECT', properties: {label: {type: 'STRING'}, amount: {type: 'NUMBER'}, conf: {type: 'NUMBER'}}, required: ['label', 'amount', 'conf']}},
+  net: {type: 'NUMBER', nullable: true}, carried: {type: 'NUMBER', nullable: true}, total: {type: 'NUMBER', nullable: true},
+}, required: ['date', 'trip', 'captain', 'sailor', 'trip_expenses', 'expenses', 'net']};
+
+async function gemini(env, bytes) {
+  let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+  const models = [env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean);
+  let lastErr = '';
+  for (const model of models) {
+    try {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY},
+        body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}],
+          generationConfig: {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA}})});
+      const j = await r.json();
+      if (!r.ok) { lastErr = (j.error && j.error.message || r.status) + ''; continue; }
+      const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
+      const d = JSON.parse(txt);
+      return {model, read: flag(d)};
+    } catch (e) { lastErr = String(e).slice(0, 200); }
+  }
+  return {read: null, error: lastErr.slice(0, 200)};
+}
+// mark boxes to double-check: low confidence, or the numbers don't add up to the net written on the paper
+function flag(d) {
+  const unclear = [];
+  for (const k of ['date', 'trip', 'captain', 'sailor', 'trip_expenses']) if ((d[k + '_conf'] ?? 1) < 0.8) unclear.push(k);
+  const ex = (d.expenses || []).map(x => ({label: x.label, amount: Math.round(x.amount || 0), unsure: (x.conf ?? 1) < 0.8}));
+  const spent = (d.captain || 0) + (d.sailor || 0) + (d.trip_expenses || 0) + ex.reduce((a, x) => a + x.amount, 0);
+  if (d.net != null && d.trip != null && Math.abs((d.trip || 0) - spent - d.net) > 0) unclear.push('sum');
+  return {date: d.date, trip: d.trip, captain: d.captain, sailor: d.sailor, trip_expenses: d.trip_expenses, expenses: ex,
+    net: d.net, carried: d.carried, total: d.total, unclear};
 }

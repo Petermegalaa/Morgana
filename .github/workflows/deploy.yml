@@ -14,6 +14,7 @@ jobs:
       MARKET_PUBLIC: "0"
       # Card payments stay off on the live site until a LIVE Kashier key is added as the secret KASHIER_LIVE_API_KEY.
       KASHIER_LIVE_API_KEY: ${{ secrets.KASHIER_LIVE_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -24,7 +25,8 @@ jobs:
           test -n "$ID" || { echo "KV namespace not found"; exit 1; }
           printf 'name = "morgana-yacht"\npages_build_output_dir = "site"\ncompatibility_date = "2026-11-01"\n\n[[kv_namespaces]]\nbinding = "BOATS"\nid = "%s"\n\n[ai]\nbinding = "AI"\n\n[vars]\nBOOKING_PUBLIC = "%s"\nMARKET_PUBLIC = "%s"\n' "$ID" "$BOOKING_PUBLIC" "$MARKET_PUBLIC" > wrangler.toml
           if [ -n "$KASHIER_LIVE_API_KEY" ]; then printf 'KASHIER_MID = "MID-54523-986"\nKASHIER_MODE = "live"\nKASHIER_API_KEY = "%s"\n' "$KASHIER_LIVE_API_KEY" >> wrangler.toml; echo "Kashier live key added"; else echo "No live Kashier key: card payments off"; fi
-          grep -v KASHIER_API_KEY wrangler.toml
+          if [ -n "$GEMINI_API_KEY" ]; then printf 'GEMINI_API_KEY = "%s"\n' "$GEMINI_API_KEY" >> wrangler.toml; echo "Gemini key added"; else echo "No Gemini key: paper reading off"; fi
+          grep -v -e KASHIER_API_KEY -e GEMINI_API_KEY wrangler.toml
       - name: Keep hidden pages out of the live sitemap
         run: |
           if [ "$MARKET_PUBLIC" != "1" ]; then sed -i '/sell-your-boat/d' site/sitemap.xml; fi
