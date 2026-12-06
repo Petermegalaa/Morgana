@@ -104,7 +104,7 @@ function remember(id,b){RECENT[id]={b,t:Date.now()};try{sessionStorage.setItem('
 function applyRecent(list){const now=Date.now(),m=new Map(list.map(x=>[x.id,x]));for(const[id,r]of Object.entries(RECENT)){if(now-r.t>120000){delete RECENT[id];continue}if(r.b)m.set(id,r.b);else m.delete(id)}return[...m.values()].sort((a,b)=>a.start.localeCompare(b.start))}
 function goTo(b){if(b&&b.boat)BOAT=b.boat;if(b&&b.date){const d=new Date(b.date+'T12:00');cur=new Date(d.getFullYear(),d.getMonth(),1)}}
 async function load(){const a=new Date(cur.getFullYear(),cur.getMonth(),1),from=addD(ymd(a),-7),to=addD(ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0)),45);
- const j=await api('/api/bookings?from='+from+'&to='+to);ME=j.me;CFG=j.cfg;LIST=applyRecent(j.list);$('#login').hidden=true;$('#app').hidden=false;$('#me').textContent=ME.name;$('#set').hidden=!ME.admin;
+ const j=await api('/api/bookings?from='+from+'&to='+to);if(j.ver&&j.ver!=='__VER__'&&!document.getElementById('stale')){const d=document.createElement('div');d.id='stale';d.style.cssText='position:sticky;top:0;z-index:99;background:#c2453d;color:#fff;padding:12px;text-align:center;font-weight:700;cursor:pointer';d.textContent='فيه تحديث جديد للصفحة — دوس هنا عشان تعمل ريفرش قبل ما تكمل';d.onclick=()=>location.reload();document.body.prepend(d);$('#pgo').disabled=true}ME=j.me;CFG=j.cfg;LIST=applyRecent(j.list);$('#login').hidden=true;$('#app').hidden=false;$('#me').textContent=ME.name;$('#set').hidden=!ME.admin;
  if(!CFG.boats.some(b=>b.id==BOAT))BOAT=CFG.boats[0].id;render()}
 function season(d){const m=+d.slice(5,7),dd=+d.slice(8,10);return (m>=4&&m<=9)||(m==10&&dd<=15)?'summer':'winter'}
 function suggest(b){ // returns [price, note] — Morgana price list; others are typed by hand
@@ -289,6 +289,9 @@ document.addEventListener('click',async e=>{const r=e.target.closest('[data-rm]'
 if(KEY)load().catch(()=>logout());else logout();
 </script></body></html>`;
 
+// Version of this page; the API returns it too, so a page left open across an update asks to be reloaded.
+let h = 2166136261; for (let i = 0; i < PAGE.length; i++) { h ^= PAGE.charCodeAt(i); h = Math.imul(h, 16777619); }
+export const PAGE_VER = (h >>> 0).toString(36);
 export function onRequestGet() {
-  return new Response(PAGE, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
+  return new Response(PAGE.replaceAll('__VER__', PAGE_VER), {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow'}});
 }

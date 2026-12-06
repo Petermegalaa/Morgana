@@ -1,5 +1,6 @@
 import {json, rid, normPhone} from '../../_lib.js';
 import {who, deny, listBookings, clash, getCfg} from '../../_bk.js';
+import {PAGE_VER} from '../../staff.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const num = v => Math.max(0, Math.round(Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0));
@@ -35,7 +36,7 @@ export async function onRequestGet({request, env}) {
   const u = new URL(request.url);
   const from = u.searchParams.get('from') || '0000', to = u.searchParams.get('to') || '9999';
   const cfg = await getCfg(env);
-  return json({me, list: await listBookings(env, from, to),
+  return json({ver: PAGE_VER, me, list: await listBookings(env, from, to),
     cfg: {boats: cfg.boats, marinas: cfg.marinas, captains: cfg.captains, staff: me.admin ? cfg.staff.map(s => s.name) : undefined}});
 }
 
