@@ -29,18 +29,21 @@ function tab(ss, name, head) {
   if (head && sh.getLastRow() === 0) { sh.appendRow(head); sh.setFrozenRows(1); sh.getRange(1, 1, 1, head.length).setFontWeight('bold').setBackground('#0f4c5c').setFontColor('#ffffff'); }
   return sh;
 }
-function d(s) { const p = String(s).slice(0, 10).split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+function d(s) { return String(s).slice(0, 10); }
+function wd(s) { const p = String(s).slice(0, 10).split('-'); return DAYS[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
+function mon(s) { const p = String(s).slice(0, 10).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1] - 1] + '-' + p[0].slice(2); }
 
 // ---- Reservations tab: one row per booking, updated in place
 function upsertBooking(ss, b) {
   const sh = tab(ss, 'Reservations', RES_HEAD);
-  const row = [b.id, d(b.date), DAYS[d(b.date).getDay()], b.boat, b.trip, b.start.slice(11, 16), b.end.slice(0, 10) + ' ' + b.end.slice(11, 16), b.name, "'" + (b.phone || ''), b.guests || '',
+  const row = [b.id, d(b.date), wd(b.date), b.boat, b.trip, b.start.slice(11, 16), b.end.slice(0, 10) + ' ' + b.end.slice(11, 16), b.name, "'" + (b.phone || ''), b.guests || '',
     b.total || 0, b.paid || 0, Math.max(0, (b.total || 0) - (b.paid || 0)), b.extras || '', b.status === 'cancelled' ? 'ملغي' : b.status === 'pending' ? 'مستني العربون' : 'مؤكد',
     b.status === 'cancelled' ? (b.refund === 'deposit' ? 'أيوه' : 'لأ') : '', b.commission || '', b.source || '', b.note || '', b.invoice || '', b.by || '', new Date()];
   const r = findRow(sh, 1, b.id);
   if (r) sh.getRange(r, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+  drBooking(ss, b);
 }
-function deleteBooking(ss, id) { const sh = ss.getSheetByName('Reservations'); if (!sh) return; const r = findRow(sh, 1, id); if (r) sh.deleteRow(r); }
+function deleteBooking(ss, id) { const sh = ss.getSheetByName('Reservations'); if (sh) { const r = findRow(sh, 1, id); if (r) sh.deleteRow(r); } drDelete(ss, id); }
 function findRow(sh, col, v) {
   const n = sh.getLastRow(); if (n < 2) return 0;
   const vals = sh.getRange(2, col, n - 1, 1).getValues();
@@ -72,36 +75,61 @@ function writeLedger(ss, list, bookings, newImg) {
   if (rows.length) sh.getRange(2, 1, rows.length, LED_HEAD.length).setValues(rows);
   dailyRental(ss, list.filter(e => e.type !== 'handover'), bookings, props);
 }
+// ---- Daily Rental: one row per booking (filled when the booking is made, completed when the captain closes the trip),
+// plus one row per expense-only day. The website ID sits in column AA so rows are updated in place, never duplicated.
+const COLS = {'Fuel-Oil': 17, 'Special Requests': 18, 'License Renewal': 19, 'Tips': 20, 'Maintenance': 21, 'Accessories': 22};
+const CAT = {fuel: 'Fuel-Oil', oil: 'Fuel-Oil', food: 'Special Requests', bait: 'Special Requests', rods: 'Special Requests', trip: 'Special Requests', ice: 'Special Requests',
+  permit: 'License Renewal', license: 'License Renewal', tips: 'Tips', maint: 'Maintenance', taxi: 'Accessories', other: 'Accessories'};
+const LAB = {fuel: 'بنزين', oil: 'زيت', food: 'أكل', bait: 'طعم', rods: 'سنانير', trip: 'مصاريف رحلة', ice: 'تلج', permit: 'تصريح مخابرات', license: 'ترخيص بحري', tips: 'تيبس', maint: 'صيانة', taxi: 'مواصلات', other: 'أخرى'};
+function drSheet(ss) { const sh = ss.getSheetByName('Daily Rental'); if (sh && !sh.getRange(1, 27).getValue()) sh.getRange(1, 27).setValue('Website ID'); return sh; }
+function drRow(sh, key, date) {
+  let r = findRow(sh, 27, key);
+  if (r) return r;
+  r = sh.getLastRow() + 1;
+  const keys = r > 2 ? sh.getRange(2, 1, r - 2, 1).getValues().map(x => +String(x[0]).replace(/\\D/g, '') || 0) : [0];
+  sh.getRange(r, 1).setValue('RD' + String(Math.max.apply(null, keys.concat([0])) + 1).padStart(5, '0'));
+  sh.getRange(r, 27).setValue(key);
+  sh.getRange(r, 11).setFormula('=H' + r + '+G' + r);
+  sh.getRange(r, 13).setFormula('=K' + r + '-N' + r + '-L' + r);
+  sh.getRange(r, 14).setFormula('=SUBTOTAL(9,O' + r + ':V' + r + ')');
+  return r;
+}
+function drDelete(ss, key) { const sh = ss.getSheetByName('Daily Rental'); if (!sh) return; const r = findRow(sh, 27, key); if (r) sh.deleteRow(r); }
+function drBooking(ss, b) {
+  const sh = drSheet(ss); if (!sh) return;
+  const keep = b.status !== 'cancelled' || (b.refund !== 'deposit' && (b.paid || 0) > 0);
+  if (!keep || b.status === 'pending') { drDelete(ss, b.id); return; }
+  const r = drRow(sh, b.id, b.date);
+  const closed = sh.getRange(r, 28).getValue() === 'closed';
+  const price = b.status === 'cancelled' ? (b.paid || 0) : (b.total || 0);
+  sh.getRange(r, 2, 1, 3).setValues([[mon(b.date), d(b.date), wd(b.date)]]);
+  sh.getRange(r, 6).setValue(price);
+  if (!closed) sh.getRange(r, 8).setValue(b.paid || 0);
+  if (!closed) sh.getRange(r, 23).setValue([b.name, b.boat !== 'morgana' ? b.boat : '', b.status === 'cancelled' ? 'ملغي – العربون مرجعش' : ''].filter(Boolean).join(' · '));
+}
 function dailyRental(ss, list, bookings, props) {
-  const sh = ss.getSheetByName('Daily Rental'); if (!sh) return;
-  if (!sh.getRange(1, 27).getValue()) sh.getRange(1, 27).setValue('Website ID');
-  const COL = {'Fuel-Oil': 17, 'Special Requests': 18, 'License Renewal': 19, 'Tips': 20, 'Maintenance': 21, 'Accessories': 22};
-  const CAT = {fuel: 'Fuel-Oil', oil: 'Fuel-Oil', food: 'Special Requests', bait: 'Special Requests', rods: 'Special Requests', trip: 'Special Requests', ice: 'Special Requests',
-    permit: 'License Renewal', license: 'License Renewal', tips: 'Tips', maint: 'Maintenance', taxi: 'Accessories', other: 'Accessories'};
-  const LAB = {fuel: 'بنزين', oil: 'زيت', food: 'أكل', bait: 'طعم', rods: 'سنانير', trip: 'مصاريف رحلة', ice: 'تلج', permit: 'تصريح مخابرات', license: 'ترخيص بحري', tips: 'تيبس', maint: 'صيانة', taxi: 'مواصلات', other: 'أخرى'};
-  const ids = {}; list.forEach(e => ids[e.id] = 1);
-  // rows the website wrote before but that were deleted there
-  for (let r = sh.getLastRow(); r >= 2; r--) { const v = sh.getRange(r, 27).getValue(); if (v && !ids[v]) sh.deleteRow(r); }
-  list.forEach(e => {
-    const b = bookings[e.bookingId] || {};
-    let r = findRow(sh, 27, e.id);
-    if (!r) {
-      r = sh.getLastRow() + 1;
-      const last = sh.getRange(2, 1, Math.max(1, r - 2), 1).getValues().map(x => +String(x[0]).replace(/\\D/g, '') || 0);
-      sh.getRange(r, 1).setValue('RD' + String(Math.max.apply(null, last.concat([0])) + 1).padStart(5, '0'));
-      sh.getRange(r, 27).setValue(e.id);
+  const sh = drSheet(ss); if (!sh) return;
+  const owned = {}; list.forEach(e => owned[e.bookingId || e.id] = e);
+  // expense-only rows whose entry was deleted on the website
+  for (let r = sh.getLastRow(); r >= 2; r--) {
+    const k = sh.getRange(r, 27).getValue(), st = sh.getRange(r, 28).getValue();
+    if (k && st === 'closed' && !owned[k]) {
+      if (bookings[k]) { sh.getRange(r, 7).setValue(''); sh.getRange(r, 8).setValue(bookings[k].paid || 0); sh.getRange(r, 9).setValue(''); sh.getRange(r, 15, 1, 8).clearContent(); sh.getRange(r, 28).setValue(''); }
+      else sh.deleteRow(r);
     }
+  }
+  list.forEach(e => {
+    const key = e.bookingId || e.id, b = bookings[e.bookingId] || {};
+    const r = drRow(sh, key, e.date);
     const sums = {}; (e.expenses || []).forEach(x => { const c = CAT[x.cat] || 'Accessories'; sums[c] = (sums[c] || 0) + x.amount; });
     const notes = (e.expenses || []).map(x => x.amount + ' ' + (x.note && x.note !== LAB[x.cat] ? x.note : LAB[x.cat])).join(' + ');
-    const date = d(e.date);
-    sh.getRange(r, 2, 1, 4).setValues([[Utilities.formatDate(date, 'Africa/Cairo', 'MMM-yy'), date, DAYS[date.getDay()], '']]);
-    sh.getRange(r, 6, 1, 3).setValues([[b.total || 0, e.cash || 0, (b.paid || 0) + (e.insta || 0)]]);
-    sh.getRange(r, 9).setValue(props.getProperty('img:' + e.img) || '');
-    sh.getRange(r, 11).setFormula('=H' + r + '+G' + r);
-    sh.getRange(r, 13).setFormula('=K' + r + '-N' + r + '-L' + r);
-    sh.getRange(r, 14).setFormula('=SUBTOTAL(9,O' + r + ':V' + r + ')');
+    sh.getRange(r, 2, 1, 3).setValues([[mon(e.date), d(e.date), wd(e.date)]]);
+    if (!e.bookingId) sh.getRange(r, 6).setValue(0);
+    else sh.getRange(r, 6).setValue(b.total || 0);
+    sh.getRange(r, 7, 1, 3).setValues([[e.cash || 0, (b.paid || 0) + (e.insta || 0), props.getProperty('img:' + e.img) || '']]);
     sh.getRange(r, 15, 1, 8).setValues([[e.captain || '', e.sailor || '', sums['Fuel-Oil'] || '', sums['Special Requests'] || '', sums['License Renewal'] || '', sums['Tips'] || '', sums['Maintenance'] || '', sums['Accessories'] || '']]);
     sh.getRange(r, 23).setValue([b.name, notes, e.note].filter(Boolean).join(' · '));
+    sh.getRange(r, 28).setValue('closed');
   });
 }
 `;

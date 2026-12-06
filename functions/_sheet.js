@@ -1,5 +1,5 @@
 // Push bookings and the captain ledger to the owner's Google Sheet (Apps Script web app saved in cfg.sheet).
-import {getCfg} from './_bk.js';
+import {getCfg, listBookings} from './_bk.js';
 import {listLedger} from './_ledger.js';
 import {SITE} from './_lib.js';
 
@@ -23,11 +23,8 @@ export async function syncBookings(env, bookings, deleted = []) {
 export async function syncLedger(env, changed) {
   const h = await hook(env); if (!h) return {skipped: true};
   const led = await listLedger(env);
-  const ids = [...new Set(led.list.map(e => e.bookingId).filter(Boolean))], bookings = {};
-  for (const id of ids) {
-    const d = await env.BOATS.get('bi:' + id); const raw = d && await env.BOATS.get(`bk:${d}:${id}`);
-    if (raw) { const b = JSON.parse(raw); bookings[id] = {name: b.name, total: b.total, paid: b.paid}; }
-  }
+  const bookings = {};
+  for (const b of await listBookings(env, '2020-01-01', '2099-12-31')) bookings[b.id] = {name: b.name, total: b.total, paid: b.paid, status: b.status};
   let image = null;
   if (changed && changed.img) {
     const buf = await env.BOATS.get('lgimg:' + changed.img, 'arrayBuffer');
