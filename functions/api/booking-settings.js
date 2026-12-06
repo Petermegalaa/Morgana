@@ -1,5 +1,7 @@
 import {json, sha256, rid, normPhone} from '../_lib.js';
-import {who, deny, getCfg} from '../_bk.js';
+import {who, deny, getCfg, listBookings} from '../_bk.js';
+import {sheetScript} from '../_sheetscript.js';
+import {pingSheet, syncBookings, syncLedger} from '../_sheet.js';
 
 // POST /api/booking-settings  (owner only)
 // {action:'captains', captains:[{name,phone}]} | {action:'marina', id, map} | {action:'add_staff', name} | {action:'remove_staff', name} | {action:'boats', boats:[...]}
@@ -27,6 +29,21 @@ export async function onRequestPost({request, env}) {
     const boats = (Array.isArray(body.boats) && body.boats.length ? body.boats : ['morgana']).map(String);
     cfg.staff.push({name, keyHash: await sha256(key), role: 'captain', boats});
     extra = {key};
+  } else if (body.action === 'sheet_setup') {
+    cfg.sheet = cfg.sheet || {};
+    if (!cfg.sheet.secret) cfg.sheet.secret = rid(16) + rid(16);
+    await env.BOATS.put('cfg', JSON.stringify(cfg));
+    return json({ok: true, script: sheetScript(cfg.sheet.secret), url: cfg.sheet.url || ''});
+  } else if (body.action === 'sheet_url') {
+    const u = String(body.url || '').trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) return json({error: 'url'}, 400);
+    cfg.sheet = {...(cfg.sheet || {}), url: u};
+    await env.BOATS.put('cfg', JSON.stringify(cfg));
+    return json({ok: true, ping: await pingSheet(env)});
+  } else if (body.action === 'sheet_sync_all') {
+    const all = await listBookings(env, '2020-01-01', '2099-12-31');
+    const a = await syncBookings(env, all), b = await syncLedger(env, null);
+    return json({ok: true, bookings: all.length, res: [a, b]});
   } else if (body.action === 'remove_staff') {
     cfg.staff = cfg.staff.filter(s => s.name !== body.name);
   } else if (body.action === 'boats') {
