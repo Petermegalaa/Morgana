@@ -1,3 +1,4 @@
+import {syncLedger} from '../../_sheet.js';
 import {json, rid} from '../../_lib.js';
 import {who, deny, listBookings, addDays, getCfg} from '../../_bk.js';
 import {cleanEntry, listLedger, CATS} from '../../_ledger.js';
@@ -19,7 +20,7 @@ export async function onRequestGet({request, env}) {
 }
 
 // POST /api/captain  {type:'trip'|'expense'|'handover', ...}  or {action:'delete', id}
-export async function onRequestPost({request, env}) {
+export async function onRequestPost({request, env, waitUntil}) {
   const me = await who(env, request, {captain: true}); if (!me) return deny();
   const body = await request.json().catch(() => ({}));
   if (body.action === 'delete') {
@@ -27,6 +28,7 @@ export async function onRequestPost({request, env}) {
     const led = await listLedger(env); const e = led.list.find(x => x.id === body.id);
     if (!e) return json({error: 'not_found'}, 404);
     await env.BOATS.delete(`lg:${e.date}:${e.id}`);
+    waitUntil(syncLedger(env, null));
     return json({ok: true});
   }
   if (body.type === 'handover' && me.role === 'captain') return json({error: 'staff_only'}, 403);
@@ -46,5 +48,6 @@ export async function onRequestPost({request, env}) {
     const raw = key && await env.BOATS.get(key);
     if (raw) { const b = JSON.parse(raw); b.closeout = {id: e.id, cash: e.cash, insta: e.insta, spent: e.spent, by: e.by}; await env.BOATS.put(key, JSON.stringify(b)); }
   }
+  waitUntil(syncLedger(env, e));
   return json({ok: true, entry: e});
 }

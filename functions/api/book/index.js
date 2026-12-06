@@ -1,3 +1,4 @@
+import {syncBookings} from '../../_sheet.js';
 // POST /api/book — public booking request from the website. Creates a *pending* booking that staff confirm
 // on /staff once the deposit transfer is checked.
 import {json, rid, normPhone, sha256} from '../../_lib.js';
@@ -7,7 +8,7 @@ import {getHolidays} from '../../_holidays.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 
-export async function onRequestPost({request, env}) {
+export async function onRequestPost({request, env, waitUntil}) {
   const body = await request.json().catch(() => ({}));
   if (body.website) return json({ok: true});                                   // honeypot
   if (!body.t || Date.now() - Number(body.t) < 6000) return json({error: 'slow'}, 400);
@@ -40,7 +41,7 @@ export async function onRequestPost({request, env}) {
     items: q.items.map(i => ({...i, ar: ITEM_LABEL[i.k].ar, en: ITEM_LABEL[i.k].en})),
   };
   if (await clash(env, b)) return json({error: 'taken'}, 409);
-  await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
+  await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b)); waitUntil(syncBookings(env, [b]));
   await env.BOATS.put('bi:' + b.id, b.date);
   await env.BOATS.put(ipKey, String(n + 1), {expirationTtl: 86400});
   return json({ok: true, id: b.id, tok: b.tok, ref: b.id.slice(0, 6).toUpperCase(), total: b.total, deposit: b.deposit, invoice: `/invoice/${b.id}/${b.tok}`});

@@ -2,6 +2,7 @@ import {json, rid, normPhone} from '../../_lib.js';
 import {who, deny, listBookings, clash, getCfg} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
 import {EXTRAS} from '../../_price.js';
+import {syncBookings} from '../../_sheet.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const num = v => Math.max(0, Math.round(Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0));
@@ -43,7 +44,7 @@ export async function onRequestGet({request, env}) {
 }
 
 // POST /api/bookings  → create
-export async function onRequestPost({request, env}) {
+export async function onRequestPost({request, env, waitUntil}) {
   const me = await who(env, request); if (!me) return deny();
   const body = await request.json().catch(() => ({}));
   const {b, bad} = await shape(env, body, {id: rid(10), tok: rid(14), created: Date.now(), by: me.name, status: 'confirmed'});
@@ -53,5 +54,6 @@ export async function onRequestPost({request, env}) {
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
   await env.BOATS.put('bi:' + b.id, b.date);
+  waitUntil(syncBookings(env, [b]));
   return json({ok: true, booking: b});
 }

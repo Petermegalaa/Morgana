@@ -1,8 +1,9 @@
+import {syncBookings} from '../../_sheet.js';
 // POST /api/book/receipt?id=..&tok=..  (body = image bytes) — customer uploads an InstaPay deposit screenshot.
 // Each valid transfer is added to the booking; it is confirmed once the transfers reach the internal minimum.
 import {json} from '../../_lib.js';
 import {readReceipt, checkReceipt, minPaid} from '../../_receipt.js';
-export async function onRequestPost({request, env}) {
+export async function onRequestPost({request, env, waitUntil}) {
   const u = new URL(request.url), id = u.searchParams.get('id') || '', tok = u.searchParams.get('tok') || '';
   const date = await env.BOATS.get('bi:' + id);
   const raw = date && await env.BOATS.get(`bk:${date}:${id}`);
@@ -38,6 +39,6 @@ export async function onRequestPost({request, env}) {
       result = {ok: true, confirmed: false, short: true, paid: sum, need: Math.max(0, (b.deposit || Math.ceil(b.total / 2)) - sum)};
     }
   }
-  await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
+  await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b)); waitUntil(syncBookings(env, [b]));
   return json(result);
 }

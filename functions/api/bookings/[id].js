@@ -1,9 +1,10 @@
+import {syncBookings} from '../../_sheet.js';
 import {json, rid} from '../../_lib.js';
 import {who, deny, clash} from '../../_bk.js';
 import {shape} from './index.js';
 
 // POST /api/bookings/<id>  {action: 'update' | 'cancel' | 'restore' | 'delete', ...fields}
-export async function onRequestPost({request, env, params}) {
+export async function onRequestPost({request, env, params, waitUntil}) {
   const me = await who(env, request); if (!me) return deny();
   const date = await env.BOATS.get('bi:' + params.id);
   const raw = date && await env.BOATS.get(`bk:${date}:${params.id}`);
@@ -16,6 +17,7 @@ export async function onRequestPost({request, env, params}) {
     if (body.action === 'cancel') b.refund = body.refund ? 'deposit' : 'none'; else delete b.refund;
     if (b.status === 'confirmed') { const c = await clash(env, b); if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409); }
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
+    waitUntil(syncBookings(env, [b]));
     return json({ok: true, booking: b});
   }
   if (body.action === 'confirm') {
@@ -25,17 +27,20 @@ export async function onRequestPost({request, env, params}) {
     const c = await clash(env, b);
     if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
+    waitUntil(syncBookings(env, [b]));
     return json({ok: true, booking: b});
   }
   if (body.action === 'tok') {
     if (old.tok) return json({ok: true, booking: old});
     const b = {...old, tok: rid(14)};
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
+    waitUntil(syncBookings(env, [b]));
     return json({ok: true, booking: b});
   }
   if (body.action === 'delete') {
     if (!me.admin) return json({error: 'admin_only'}, 403);
     await env.BOATS.delete(`bk:${date}:${old.id}`); await env.BOATS.delete('bi:' + old.id); for (let i = 0; i < 7; i++) await env.BOATS.delete('rc:' + old.id + (i ? ':' + i : ''));
+    waitUntil(syncBookings(env, [], [old.id]));
     return json({ok: true});
   }
   if (body.action !== 'update') return json({error: 'action'}, 400);
@@ -46,5 +51,6 @@ export async function onRequestPost({request, env, params}) {
   if (b.date !== date) await env.BOATS.delete(`bk:${date}:${b.id}`);
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
   await env.BOATS.put('bi:' + b.id, b.date);
+  waitUntil(syncBookings(env, [b]));
   return json({ok: true, booking: b});
 }
