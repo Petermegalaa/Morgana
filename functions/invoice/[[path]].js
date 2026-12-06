@@ -1,6 +1,7 @@
 // GET /invoice/<id>/<tok> — customer-facing booking invoice (secret link, not indexed).
 import {esc, fmt} from '../_lib.js';
 import {getCfg} from '../_bk.js';
+import {EXTRAS, extraUnit, ITEM_LABEL} from '../_price.js';
 
 const T = {
   ar: {dir: 'rtl', title: 'فاتورة حجز', status: {confirmed: 'مؤكد', cancelled: 'ملغي', pending: 'في انتظار العربون'}, no: 'رقم الحجز', billed: 'باسم', phone: 'موبايل', date: 'ميعاد الرحلة',
@@ -40,6 +41,8 @@ export async function onRequestGet({params, env}) {
   const tm = (L, t) => `${hour(b.start.slice(11), L)} – ${hour(b.end.slice(11), L)}${next ? ` (${t.next})` : ''}`;
   const kind = b.trip.startsWith('night') ? 'night' : b.trip.startsWith('h24') ? 'h24' : (E.trip[b.trip] ? b.trip : 'custom');
   const what = t => `${t.trip[kind]} – ${b.kind === 'fishing' ? t.fish : t.outing} ${t.on} ${boat.name}`;
+  const xs = b.extras ? EXTRAS.filter(k => b.extras[k] > 0).map(k => ({k, qty: b.extras[k], amount: b.extras[k] * extraUnit(k, b.date), en: ITEM_LABEL[k].en, ar: ITEM_LABEL[k].ar})) : [];
+  const items = b.items && b.items.length ? b.items : xs.length ? [{k: 'base', qty: 1, amount: Math.max(0, b.total - xs.reduce((a, x) => a + x.amount, 0)), en: what(E), ar: what(A)}, ...xs] : [];
   const rest = b.total - b.paid, money = n => `EGP ${fmt(n)}`;
   const st = ['cancelled', 'pending'].includes(b.status) ? b.status : 'confirmed', ref = esc(b.id.slice(0, 6).toUpperCase());
   const lab = k => `<p class="lab">${E[k]} <span class="ar">${A[k]}</span></p>`;
@@ -73,7 +76,7 @@ ul{margin:8px 0 0;padding-left:20px;line-height:1.8}ul.ar{padding:0 20px 0 0;tex
 <div>${lab('date')}<p class="big">${dEn}</p><div class="ar sub2" style="font-weight:700;font-size:16px">${dAr}</div><div style="margin-top:8px">${tm('en', E)}</div><div class="ar sub2">${tm('ar', A)}</div></div></div>
 <hr>
 <div class="row lab"><span>${E.desc} <span class="ar">${A.desc}</span></span><span>${E.amount}</span></div>
-${b.items && b.items.length ? b.items.map(it => `<div class="row"><div><b>${esc(it.en)}${it.qty > 1 ? ` × ${it.qty}` : ''}</b><div class="ar sub2" style="font-weight:700">${esc(it.ar)}${it.qty > 1 ? ` × ${it.qty}` : ''}</div>${it.k === 'base' ? `<div class="sub">${dEn} | ${tm('en', E)}</div>` : ''}</div><b>${fmt(it.amount)}</b></div>`).join('') : `<div class="row"><div><b>${esc(what(E))}</b><div class="ar sub2" style="font-weight:700">${esc(what(A))}</div><div class="sub">${dEn} | ${tm('en', E)}</div></div><b>${fmt(b.total)}</b></div>`}
+${items.length ? items.map(it => `<div class="row"><div><b>${esc(it.en)}${it.qty > 1 ? ` × ${it.qty}` : ''}</b><div class="ar sub2" style="font-weight:700">${esc(it.ar)}${it.qty > 1 ? ` × ${it.qty}` : ''}</div>${it.k === 'base' ? `<div class="sub">${dEn} | ${tm('en', E)}</div>` : ''}</div><b>${fmt(it.amount)}</b></div>`).join('') : `<div class="row"><div><b>${esc(what(E))}</b><div class="ar sub2" style="font-weight:700">${esc(what(A))}</div><div class="sub">${dEn} | ${tm('en', E)}</div></div><b>${fmt(b.total)}</b></div>`}
 <hr>
 ${row('total', money(b.total))}
 ${row('paid', money(b.paid))}

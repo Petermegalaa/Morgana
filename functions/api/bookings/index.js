@@ -1,6 +1,7 @@
 import {json, rid, normPhone} from '../../_lib.js';
 import {who, deny, listBookings, clash, getCfg} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
+import {EXTRAS} from '../../_price.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const num = v => Math.max(0, Math.round(Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0));
@@ -18,6 +19,7 @@ export async function shape(env, body, prev = {}) {
     captain: clean(body.captain, 60), lang: ['en', 'ar'].includes(body.lang) ? body.lang : 'both',
     holiday: !!body.holiday, note: clean(body.note, 400), source: clean(body.source, 30),
     commission: num(body.commission ?? prev.commission),
+    extras: body.extras === undefined ? prev.extras : Object.fromEntries(EXTRAS.map(k => [k, Math.min(60, num(body.extras && body.extras[k]))]).filter(([, v]) => v > 0)),
   };
   const bad = [];
   if (!cfg.boats.some(x => x.id === b.boat)) bad.push('boat');

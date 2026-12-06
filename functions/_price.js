@@ -45,6 +45,12 @@ export function quote(o) {
   var end = h24 ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
   return {ok: true, season: season, opts: opts, add: add, cap: b.cap, items: items, total: total, deposit: Math.ceil(total / 2), start: start, end: end, h24: h24, fishing: !!(b.addons && trip === 'day' && o.fishing)};
 }
+// Unit price of a per-piece extra on a given date (used by the staff board and invoices).
+export const EXTRAS = ['rod', 'bait', 'snorkel', 'meal_sea', 'meal_fish'];
+export function extraUnit(k, date) {
+  var m = +String(date).slice(5, 7), d = +String(date).slice(8, 10), summer = (m >= 4 && m <= 9) || (m === 10 && d <= 15);
+  return {rod: summer ? 200 : 100, bait: summer ? 200 : 150, snorkel: 100, meal_sea: 800, meal_fish: 350}[k] || 0;
+}
 export const ITEM_LABEL = {
   morgana_day: {ar: 'رحلة يوم كامل على يخت Morgana', en: 'Full-day trip on Morgana'},
   morgana_sunset: {ar: 'رحلة الغروب (ساعتين) على Morgana', en: 'Sunset trip (2 hours) on Morgana'},

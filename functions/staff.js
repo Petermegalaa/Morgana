@@ -18,6 +18,7 @@ main{max-width:1200px;margin:auto;padding:14px}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dow{font-size:.8rem;color:var(--mute);text-align:center}
 .day{min-width:0;overflow:hidden;background:var(--salt);border-radius:12px;min-height:92px;padding:6px;border:1px solid var(--line)}.day.out{opacity:.4}.day.today{outline:2px solid var(--coral)}
 .day .n{font-size:.8rem;color:var(--mute);display:flex;justify-content:space-between}.day .n button{padding:0 7px;border-radius:7px;font-size:.8rem}
+.fx{border:1px solid var(--line);border-radius:12px;padding:8px 10px 10px;margin:6px 0;display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.fx legend{font-size:.85rem;color:var(--mute);padding:0 4px}.fx label{font-size:.8rem}.fx small{color:var(--mute)}@media(max-width:700px){.fx{grid-template-columns:repeat(3,1fr)}}
 .sl{display:grid;grid-template-columns:1fr 1fr 1fr;gap:3px;margin-top:4px}.sl button{border:0;border-radius:6px;padding:3px 2px;font-size:.66rem;line-height:1.15;display:grid;cursor:pointer;min-width:0;overflow:hidden}.sl i{font-style:normal;font-size:.6rem;opacity:.85;white-space:nowrap}.sl .free{background:#e3f4ea;color:#1f6b45}.sl .busy{background:#c2453d;color:#fff}.day.out .sl{visibility:hidden}
 @media(max-width:700px){.sl i{display:none}.sl button{font-size:.58rem}}
 .chip{display:block;width:100%;text-align:start;margin-top:4px;padding:4px 6px;border-radius:8px;font-size:.78rem;border:0;color:#fff;background:var(--deep);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -56,6 +57,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div class="g3"><label>نزهة / صيد<select name="kind" id="fkind"><option value="outing">نزهة</option><option value="fishing">صيد</option></select></label>
 <label>عدد الأفراد<input name="guests" inputmode="numeric"></label>
 <label style="align-content:end"><span><input type="checkbox" name="holiday" id="fhol"> إجازة رسمية / عيد</span></label></div>
+<fieldset class="fx"><legend>الإضافات (بالعدد)</legend><label>سنانير <small class="xp" id="xp_rod"></small><input type="number" min="0" max="60" step="1" name="x_rod" class="xin" placeholder="0"></label><label>أطباق طعم <small class="xp" id="xp_bait"></small><input type="number" min="0" max="60" step="1" name="x_bait" class="xin" placeholder="0"></label><label>نضارات سنوركلينج <small class="xp" id="xp_snorkel"></small><input type="number" min="0" max="60" step="1" name="x_snorkel" class="xin" placeholder="0"></label><label>وجبة بحري <small class="xp" id="xp_meal_sea"></small><input type="number" min="0" max="60" step="1" name="x_meal_sea" class="xin" placeholder="0"></label><label>وجبة سمك <small class="xp" id="xp_meal_fish"></small><input type="number" min="0" max="60" step="1" name="x_meal_fish" class="xin" placeholder="0"></label></fieldset>
 <div class="g2"><label>اسم العميل<input name="name" required></label><label>موبايل العميل<input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label></div>
 <div class="g2"><label>موبايل تاني (اختياري)<input name="phone2" inputmode="tel"></label><label>الريس<select name="captain" id="fcap"><option value="">—</option></select></label></div>
 <div class="g3"><label>السعر الإجمالي<input name="total" id="ftotal" inputmode="numeric" required></label><label>العربون المدفوع<input name="paid" id="fpaid" inputmode="numeric"></label><label>لغة الرسالة<select name="lang"><option value="both">عربي + English</option><option value="ar">عربي</option><option value="en">English</option></select></label></div>
@@ -141,15 +143,21 @@ function fillSelects(){$('#fboat').innerHTML=CFG.boats.map(b=>'<option value="'+
  $('#fcap').innerHTML='<option value="">—</option>'+CFG.captains.map(c=>'<option>'+esc(c.name)+'</option>').join('')}
 function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p[0];$('#ft2').value=($('#ftrip').value=='day'&&($('#fboat').value!='morgana'||season($('#fdate').value||'2026-01-01')=='summer'))?'16:00':p[1]}reprice()}
 let autoPrice=true;
+const XK=['rod','bait','snorkel','meal_sea','meal_fish'];
+function xUnit(k,date){const s=season(date||'2026-01-01')=='summer';return {rod:s?200:100,bait:s?200:150,snorkel:100,meal_sea:800,meal_fish:350}[k]}
 function formData(){const fd=Object.fromEntries(new FormData(F));const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
- return {...fd,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
-function reprice(){const b=formData();const[p,n]=suggest(b);$('#fhint').textContent=n+(p?' · المقترح '+fmt(p)+' · العربون نص المبلغ':'');if(p&&autoPrice){$('#ftotal').value=p;$('#fpaid').value=p/2}}
+ const extras={};XK.forEach(k=>{const n=Math.max(0,parseInt(fd['x_'+k])||0);delete fd['x_'+k];if(n)extras[k]=n});
+ return {...fd,extras,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
+function xSum(b){return XK.reduce((a,k)=>a+(b.extras[k]||0)*xUnit(k,b.date),0)}
+function xLabels(){const d=$('#fdate').value;XK.forEach(k=>{$('#xp_'+k).textContent=xUnit(k,d)+' ج'})}
+function reprice(){xLabels();const b=formData();let[p,n]=suggest(b);const x=xSum(b);if(x){n+=' + إضافات '+fmt(x);if(p)p+=x}$('#fhint').textContent=n+(p?' · المقترح '+fmt(p)+' · العربون نص المبلغ':(x?' (ضيفهم على السعر)':''));if(p&&autoPrice){$('#ftotal').value=p;$('#fpaid').value=p/2}}
+document.querySelectorAll('.xin').forEach(i=>i.addEventListener('input',reprice));
 ['#fkind','#fhol'].forEach(s=>$(s).addEventListener('change',reprice));['#fboat','#fdate'].forEach(s=>$(s).addEventListener('change',applyPreset));$('#ftrip').addEventListener('change',applyPreset);
 $('#ftotal').addEventListener('input',()=>{autoPrice=false;$('#fpaid').value=Math.round(($('#ftotal').value||0)/2)});
 function openEdit(b,date){editing=b;fillSelects();F.reset();$('#ferr').textContent='';$('#ft').textContent=b?'تعديل الحجز':'حجز جديد';autoPrice=!b;
- if(b){for(const k of['boat','trip','kind','guests','name','captain','total','paid','lang','source','note'])if(F[k])F[k].value=b[k]??'';F.phone.value=loc(b.phone);F.phone2.value=loc(b.phone2);$('#fhol').checked=!!b.holiday;F.date.value=b.date;$('#ft1').value=b.start.slice(11);$('#ft2').value=b.end.slice(11);reprice()}
+ if(b){for(const k of['boat','trip','kind','guests','name','captain','total','paid','lang','source','note'])if(F[k])F[k].value=b[k]??'';F.phone.value=loc(b.phone);F.phone2.value=loc(b.phone2);XK.forEach(k=>F['x_'+k].value=(b.extras&&b.extras[k])||'');$('#fhol').checked=!!b.holiday;F.date.value=b.date;$('#ft1').value=b.start.slice(11);$('#ft2').value=b.end.slice(11);reprice()}
  else{F.boat.value=BOAT;F.date.value=date;F.trip.value='day';applyPreset()}
- dView.close();dEdit.showModal()}
+ xLabels();dView.close();dEdit.showModal()}
 F.addEventListener('submit',async e=>{if(e.submitter&&e.submitter.value=='cancel')return;e.preventDefault();await save(false)});
 async function save(force){const b=formData();$('#ferr').textContent='';$('#fsave').disabled=true;
  const j=editing?await api('/api/bookings/'+editing.id,{...b,action:'update',force}):await api('/api/bookings',{...b,force});$('#fsave').disabled=false;
@@ -197,6 +205,10 @@ function parseConfirm(raw){
   o.cancel=/(^|\s)(ال)?[اإأ]لغ[اى]ء?|اتلغ|ملغ[يى]|كنسل|cancel/i.test(tt);
   o.refund=o.cancel&&/استرد|استرجاع|ترجيع|يرجع|رجوع|رد\s*(ال)?عربون|رجع|refund/i.test(tt)&&!/(بدون|من\s*غير|مفيش|مش|لا|no|without|non)\s*-?\s*(استرد|استرجاع|ترجيع|رد|رجوع|يرجع|refund)/i.test(tt);
   var cm=t.match(/عمول[هة]\s*(?:خارجي[هة])?\s*:?\s*([\d,]+)/);o.commission=cm?num(cm[1]):0;
+  o.extras={};var xm=function(re){var m=t.match(re);return m?+m[1]:0};
+  var nr=xm(/(\d{1,2})\s*(?:سنان[يى]ر|سنار[هة]|سناره|fishing\s*rods?|rods?)/i);if(nr)o.extras.rod=nr;
+  var nb=xm(/(\d{1,2})\s*(?:اطباق|أطباق|طبق|plates?\s*of)\s*(?:طعم|bait)/i);if(nb)o.extras.bait=nb;
+  var ns=xm(/(\d{1,2})\s*(?:طقم|اطقم|أطقم|نضار[هة]|نضارات)?\s*(?:سنوركل|snorkel)/i);if(ns)o.extras.snorkel=ns;
   var gm=t.match(/(\d{1,3})\s*(?:افراد|أفراد|فرد|اشخاص|أشخاص|شخص|persons?|people|pax|guests?)/i);if(gm)o.guests=+gm[1];
   if(o.name)o.name=o.name.replace(/^(mr|mrs|ms|miss|أ|ا|استاذ|أستاذ|مدام)\s*[:.\/]?\s*/i,'').trim();
   if(o.name&&/^(ال)?[اإأ]لغاء|عمول/.test(o.name))o.name='';
@@ -208,12 +220,12 @@ function parseConfirm(raw){
 
 $('#paste').onclick=()=>{$('#ptxt').value='';$('#pres').textContent='';dPaste.showModal();setTimeout(()=>$('#ptxt').focus(),50)};
 function splitMsgs(t){return t.split(/(?=رسال[هة]\s*تا?[أا]?كيد\s*الحجز|reservation\s*confirmation)/i).map(x=>x.trim()).filter(x=>/\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{2,4}/.test(x.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))))}
-function toBooking(o){const p=PRESET[o.trip];const next=p?p[2]:(o.t2<=o.t1?1:0);return {boat:o.boat,trip:o.trip,kind:o.kind,date:o.date,start:o.date+'T'+o.t1,end:addD(o.date,next)+'T'+o.t2,name:o.name||'',phone:o.phone||'',phone2:o.phone2||'',total:o.total||0,paid:o.paid||0,lang:o.lang,source:'واتساب',guests:'',captain:'',holiday:false,note:o.note||''}}
+function toBooking(o){const p=PRESET[o.trip];const next=p?p[2]:(o.t2<=o.t1?1:0);return {extras:o.extras||{},boat:o.boat,trip:o.trip,kind:o.kind,date:o.date,start:o.date+'T'+o.t1,end:addD(o.date,next)+'T'+o.t2,name:o.name||'',phone:o.phone||'',phone2:o.phone2||'',total:o.total||0,paid:o.paid||0,lang:o.lang,source:'واتساب',guests:'',captain:'',holiday:false,note:o.note||''}}
 $('#pgo').onclick=async()=>{const msgs=splitMsgs($('#ptxt').value);if(!msgs.length){$('#pres').textContent='مش لاقي تاريخ في الرسالة. اتأكد إنك لزقت رسالة تأكيد الحجز كاملة.';return}
  const parsed=msgs.map(parseConfirm);
  if(parsed.length===1&&!parsed[0].cancel){const o=parsed[0];dPaste.close();openEdit(null,o.date);autoPrice=false;
   for(const k of['boat','trip','kind','name','total','paid','lang','guests'])if(F[k]&&o[k]!==undefined&&o[k]!=='')F[k].value=o[k];
-  F.phone.value=o.phone||'';F.phone2.value=o.phone2||'';F.source.value='واتساب';F.note.value=o.note||'';$('#ft1').value=o.t1;$('#ft2').value=o.t2;
+  F.phone.value=o.phone||'';F.phone2.value=o.phone2||'';XK.forEach(k=>F['x_'+k].value=(o.extras&&o.extras[k])||'');xLabels();F.source.value='واتساب';F.note.value=o.note||'';$('#ft1').value=o.t1;$('#ft2').value=o.t2;
   $('#fhint').textContent='اتملت من رسالة الواتساب — راجعها ودوس حفظ';$('#ft').textContent='حجز من رسالة واتساب';return}
  // same booking pasted more than once (the message, then a reply like "الغاء" or "عمولة"): the later copy wins
  const p9=x=>String(x||'').replace(/\D/g,'').slice(-9),key=o=>o.date+'|'+o.boat+'|'+(p9(o.phone)||o.name);
@@ -252,7 +264,10 @@ function tripLab(b,lang){const t=b.trip,en=lang=='en';const a=[];
  if(t=='h24m'||t=='h24e')a.push(en?'24 hours':'24 ساعه');else if(t.startsWith('night'))a.push(en?'Overnight':'مسائي');else if(t=='sunset')a.push(en?'Sunset':'غروب');
  if(b.kind=='fishing')a.push(en?'Fishing':'صيد');return a.join(' ')}
 function conf(b){if(b.lang=='both')return conf({...b,lang:'ar'});const d=new Date(b.date+'T12:00'),dd=b.date.split('-').reverse().map(Number).join('/'),rest=b.total-b.paid,bt=boat(b.boat),next=b.end.slice(0,10)!=b.date;
- const ph=[loc(b.phone),loc(b.phone2)].filter(Boolean).join('\n'),lab=tripLab(b,b.lang);
+ const ph=[loc(b.phone),loc(b.phone2)].filter(Boolean).join('\n'),lab0=tripLab(b,b.lang);
+ const XN={ar:{rod:'سنانير',bait:'اطباق طعم',snorkel:'نضارة سنوركلينج',meal_sea:'وجبة بحري',meal_fish:'وجبة سمك'},en:{rod:'fishing rods',bait:'bait plates',snorkel:'snorkeling masks',meal_sea:'seafood meals',meal_fish:'fish meals'}}[b.lang=='en'?'en':'ar'];
+ const xl=XK.filter(k=>b.extras&&b.extras[k]>0).map(k=>b.extras[k]+' '+XN[k]);
+ const lab=[lab0,xl.length?(b.lang=='en'?'Price includes:\n':'السعر شامل\n')+xl.join('\n'):''].filter(Boolean).join('\n\n');
  if(b.lang=='en')return 'Reservation confirmation\n\nThe reservation is confirmed\n\nDate: '+EN_D[d.getDay()]+'  '+dd+'\n\nby paying '+fmt(b.paid)+' out of '+fmt(b.total)+' and the remaining amount of '+fmt(rest)+' to be paid upon arrival\n\nFrom '+hl(b.start.slice(11),'en')+' to '+hl(b.end.slice(11),'en')+(next?' (next day)':'')+'\n\n'+(lab?lab+'\n\n':'')+bt.name+' '+(bt.cap||'')+'\n\nName: '+b.name+'\n\nMobile: '+ph;
  return 'رساله تاكيد الحجز\n\nتم تأكيد الحجز يوم '+AR_D[d.getDay()]+'  '+dd+' بدفع مبلغ '+fmt(b.paid)+' جم من اصل '+fmt(b.total)+' جم ومتبقي '+fmt(rest)+' يتم دفعها عند الوصول\n\nمن '+hl(b.start.slice(11),'ar')+' الي '+hl(b.end.slice(11),'ar')+(next?' (تاني يوم)':'')+'\n\n'+(lab?lab+'\n\n':'')+bt.name+'\n\n'+b.name+'\n\n'+ph}
 function full(b){const bt=boat(b.boat),m=CFG.marinas[bt.marina]||{},cap=CFG.captains.find(c=>c.name==b.captain),en=b.lang=='en';
