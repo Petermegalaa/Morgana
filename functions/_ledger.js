@@ -5,7 +5,7 @@ export const CATS = {
   fuel: {ar: 'بنزين', col: 'Fuel-Oil'}, oil: {ar: 'زيت', col: 'Fuel-Oil'},
   food: {ar: 'أكل', col: 'Special Requests'}, bait: {ar: 'طعم', col: 'Special Requests'}, rods: {ar: 'سنانير', col: 'Special Requests'},
   trip: {ar: 'مصاريف رحلة', col: 'Special Requests'}, ice: {ar: 'تلج', col: 'Special Requests'},
-  permit: {ar: 'تصريح', col: 'License Renewal'}, tips: {ar: 'تيبس', col: 'Tips'},
+  permit: {ar: 'تصريح مخابرات', col: 'License Renewal'}, license: {ar: 'ترخيص بحري', col: 'License Renewal'}, tips: {ar: 'تيبس', col: 'Tips'},
   maint: {ar: 'صيانة', col: 'Maintenance'}, taxi: {ar: 'مواصلات / تاكسي', col: 'Accessories'}, other: {ar: 'أخرى', col: 'Accessories'},
 };
 const n = v => Math.max(0, Math.round(Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0));
