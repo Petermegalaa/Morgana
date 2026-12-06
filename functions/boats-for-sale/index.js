@@ -1,6 +1,8 @@
 import {allListings, card, SALE_CSS} from '../_lib.js';
+import {marketOpen} from '../_gate.js';
 // /boats-for-sale : the existing static page, untouched, plus the live list of boats for sale added before </main>
-export async function onRequestGet({request, env}) {
+export async function onRequestGet({request, env, next}) {
+  if (!marketOpen(env)) return next();   // marketplace hidden: serve the static page exactly as before
   const page = await env.ASSETS.fetch(new URL('/boats-for-sale', request.url));
   if (!page.ok) return page;
   let html = await page.text();
