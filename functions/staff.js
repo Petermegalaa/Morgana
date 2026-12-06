@@ -27,7 +27,8 @@ main{max-width:1200px;margin:auto;padding:14px}
 .row .s{color:var(--mute);font-size:.85rem}.tag{font-size:.75rem;padding:2px 8px;border-radius:20px;background:#e8f1f3;color:var(--deep)}.tag.due{background:#fdf0e5;color:var(--warn)}
 .ifw{height:58vh;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#e9ece9}.ifw iframe{width:100%;height:100%;border:0}
 dialog{border:0;border-radius:18px;padding:0;width:min(760px,96vw);max-height:92vh}dialog::backdrop{background:rgba(0,0,0,.45)}
-.dlg{padding:18px;display:grid;gap:10px}.dlg h2{margin:0;font-size:1.15rem}
+.dlg{padding:18px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.dlg *{box-sizing:border-box}.dlg>*,.g2>*,.g3>*,.fx>*,label{min-width:0}.dlg input,.dlg select,.dlg textarea{width:100%;max-width:100%;min-width:0}
+@media(max-width:700px){dialog{width:calc(100vw - 16px);max-height:94vh}.dlg{padding:14px}.fx{gap:6px;padding:8px}.fx input{padding:8px 6px}}.dlg h2{margin:0;font-size:1.15rem}
 label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label select,label textarea{color:var(--ink);padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .acts{display:flex;gap:8px;flex-wrap:wrap}.msg{white-space:pre-wrap;background:#eef7ef;border-radius:12px;padding:12px;font-size:.9rem;max-height:260px;overflow:auto}
