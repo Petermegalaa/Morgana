@@ -94,7 +94,7 @@ function tripCard(t){var ex=t.extras||{},XN={rod:'سنانير',bait:'أطباق
 var PEND=null;
 $('#cam').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var p=PEND||{type:'trip'};
  openForm(Object.assign({},p,{loading:true,preview:URL.createObjectURL(f)}));
- try{var blob=await shrink(f);var j=await api('/api/captain/read',blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read)p.readFail=true;openForm(p)}
+ try{var blob=await shrink(f);var j=await api('/api/captain/read',blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read&&j.ai!==false)p.readFail=true;openForm(p)}
  catch(e){p.readFail=true;openForm(p)}};
 async function shrink(file){var img=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  var blob,q=.85;do{blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',q)});q-=.15}while(blob.size>1200000&&q>.3);return blob}
@@ -110,9 +110,10 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  var trips=D.trips.filter(function(t){return t.start.slice(0,10)==date});
  var h='<header><b>'+(p.type=='expense'?'مصروف من غير رحلة':p.entry?'تعديل التقفيل':'تقفيل الرحلة')+'</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>';
  if(p.preview||p.img)h+='<img class="photo" src="'+(p.preview||('/api/captain/img/'+p.img+'?k='+encodeURIComponent(K)))+'" alt="">';
- if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بقرا الأرقام من الصورة…</span></div>';
+ if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بحفظ الصورة…</span></div>';
  else{
   if(p.readFail)h+='<div class="alert">ما عرفتش أقرا الورقة كويس. اكتب الأرقام بإيدك، والصورة اتحفظت مع التقفيل.</div>';
+  else if(!p.read&&(p.preview||p.img)&&!p.entry)h+='<div class="card">📝 بص على الورقة واكتب الأرقام تحت. الصورة اتحفظت مع التقفيل.</div>';
   else if(p.read)h+='<div class="card mute">قريت الأرقام من الورقة. <b>راجعها</b> قبل الحفظ، والخانات الصفرا اتأكد منها.</div>';
   h+='<div class="card"><div class="g2"><div class="f"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
    (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(BOAT[t.boat])+' · '+esc(t.name)+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div>'+

@@ -33,8 +33,10 @@ export async function onRequestPost({request, env}) {
   if (!buf.byteLength || buf.byteLength > 1_300_000) return json({error: 'size'}, 400);
   const img = rid(12);
   await env.BOATS.put('lgimg:' + img, buf, {metadata: {by: me.name, t: Date.now()}});
-  if (!env.AI) return json({ok: true, img, read: null, error: 'no_ai'});
   const m = new URL(request.url).searchParams.get('m');
+  // Workers AI vision models tested on real captain papers (Dec 2026) could not read Arabic handwriting reliably,
+  // so automatic reading stays off unless PAPER_AI is set (or a model is asked for explicitly by staff for testing).
+  if (!env.AI || (!env.PAPER_AI && !m)) return json({ok: true, img, read: null, ai: false});
   const model = MODELS.includes(m) ? m : MODELS[0];
   const out = await ask(env, model, new Uint8Array(buf));
   let read = null;
