@@ -13,7 +13,7 @@ const T = {
     s0: 'اختار اليخت', boats: {morgana: ['Morgana', 'لحد 10 أفراد · صيد وإضافات'], portofino2: ['Portofino 2', 'لحد 25 فرد'], coquette: ['Coquette', 'لحد 30 فرد']},
     tday: 'يوم كامل', tsun: 'رحلة الغروب 4 – 6 (صيف)', hol: 'اليوم ده إجازة رسمية، بيتحسب بسعر الجمعة', gmax: 'أقصى عدد على المركب ده {n} فرد', mfee: '<b>مش شامل سعر الرحلة (Portofino 2 وCoquette):</b><ul><li>رسوم دخول مارينا وادي الدوم 40 جنيه للفرد، بتتدفع للمارينا مباشرة <span class="mf"></span></li><li>إيجار الشواية 250 جنيه</li><li>سيرفيس الشيف والطاقم لتسوية الأكل 1,000 جنيه</li></ul>', mfx: '(لـ {g} فرد = {t} جنيه)', from: 'من', to: 'لـ', nextd: 'تاني يوم', noday: 'اليوم الكامل لليخت ده في الصيف بيتحجز على واتساب',
     s1: 'ميعاد الرحلة', date: 'اليوم', guests: 'عدد الأفراد', time: 'يوم كامل من 6 الصبح لـ 5 العصر', time24: '24 ساعة: من 6 الصبح لـ 6 الصبح تاني يوم',
-    s2: 'الإضافات', fishing: 'رحلة صيد', h24: 'خلّيها 24 ساعة', rod: 'سنارة', bait: 'طبق طعم (نص كيلو جمبري)', each: 'للواحدة', plate: 'للطبق', meals: 'وجبات على اليخت', meal: 'للوجبة', msea: 'وجبة بحري', msea_d: 'سمك، جمبري، كاليماري، رز وسلطات', mfish: 'وجبة سمك', mfish_d: 'سمك، رز وسلطات', mdrinks: 'كل وجبة معاها مشروبات: شاي، قهوة، بيبسي ومياه معدنية.',
+    s2: 'الإضافات', fishing: 'رحلة صيد', h24: 'خلّيها 24 ساعة', rod: 'سنارة', bait: 'طبق طعم (نص كيلو جمبري)', each: 'للواحدة', plate: 'للطبق', snork: 'نضارة سنوركلينج', meals: 'وجبات على اليخت', meal: 'للوجبة', msea: 'وجبة بحري', msea_d: 'سمك، جمبري، كاليماري، رز وسلطات', mfish: 'وجبة سمك', mfish_d: 'سمك، رز وسلطات', mdrinks: 'كل وجبة معاها مشروبات: شاي، قهوة، بيبسي ومياه معدنية.',
     s3: 'بياناتك', name: 'الاسم', phone: 'رقم الموبايل (واتساب)', phone2: 'رقم تاني (اختياري)', note: 'ملاحظات (اختياري)',
     sum: 'ملخص الحجز', total: 'الإجمالي', dep: 'العربون (نص المبلغ)', rest: 'الباقي يوم الرحلة', cur: 'جنيه',
     go: 'كمّل للدفع', free: 'اليوم ده متاح ✓', busy: 'اليوم ده محجوز، اختار يوم تاني', pick: 'اختار يوم عشان نشوف المتاح',
@@ -31,7 +31,7 @@ const T = {
     s0: 'Choose your yacht', boats: {morgana: ['Morgana', 'Up to 10 guests · fishing & add-ons'], portofino2: ['Portofino 2', 'Up to 25 guests'], coquette: ['Coquette', 'Up to 30 guests']},
     tday: 'Full day', tsun: 'Sunset trip 4 – 6 PM (summer)', hol: 'Public holiday: priced as Friday', gmax: 'Maximum {n} guests on this yacht', mfee: '<b>Not included in the trip price (Portofino 2 & Coquette):</b><ul><li>Wadi El Dom marina entry fee EGP 40 per person, paid directly to the marina <span class="mf"></span></li><li>Grill rental EGP 250</li><li>Chef & crew service for cooking your food EGP 1,000</li></ul>', mfx: '({g} guests = EGP {t})', from: 'From', to: 'to', nextd: 'next day', noday: 'Summer full days on this yacht are booked on WhatsApp',
     s1: 'Trip date', date: 'Date', guests: 'Guests', time: 'Full day, 6 AM – 5 PM', time24: '24 hours: 6 AM – 6 AM next day',
-    s2: 'Add-ons', fishing: 'Fishing trip', h24: 'Make it 24 hours', rod: 'Fishing rod', bait: 'Bait plate (½ kg shrimp)', each: 'each', plate: 'per plate', meals: 'Meals on board', meal: 'per meal', msea: 'Seafood meal', msea_d: 'Fish, shrimp, calamari, rice & salads', mfish: 'Fish meal', mfish_d: 'Fish, rice & salads', mdrinks: 'Every meal comes with drinks: tea, coffee, Pepsi and mineral water.',
+    s2: 'Add-ons', fishing: 'Fishing trip', h24: 'Make it 24 hours', rod: 'Fishing rod', bait: 'Bait plate (½ kg shrimp)', each: 'each', plate: 'per plate', snork: 'Snorkeling mask', meals: 'Meals on board', meal: 'per meal', msea: 'Seafood meal', msea_d: 'Fish, shrimp, calamari, rice & salads', mfish: 'Fish meal', mfish_d: 'Fish, rice & salads', mdrinks: 'Every meal comes with drinks: tea, coffee, Pepsi and mineral water.',
     pol: 'By paying you agree to our <a href="/en/refund-policy" target="_blank" rel="noopener">refund &amp; cancellation policy</a>: full refund within 2 hours of booking, 50% of the deposit if cancelled 72 hours before the trip.',
     s3: 'Your details', name: 'Name', phone: 'Mobile (WhatsApp)', phone2: 'Second number (optional)', note: 'Notes (optional)',
     sum: 'Booking summary', total: 'Total', dep: 'Deposit (50%)', rest: 'Balance on the day', cur: 'EGP',
@@ -62,6 +62,7 @@ export async function bookPage(request, env, L) {
 <label class="add" id="w_24"><input type="checkbox" name="h24"><span>${t.h24}</span><b id="p_24"></b></label>
 <div class="add"><span>${t.rod} <small><span class="p_rod">100</span> ${t.each}</small></span><div class="qty"><button type="button" data-q="rods" data-d="-1">−</button><output id="q_rods">0</output><button type="button" data-q="rods" data-d="1">+</button></div></div>
 <div class="add"><span>${t.bait} <small><span class="p_bait">150</span> ${t.plate}</small></span><div class="qty"><button type="button" data-q="bait" data-d="-1">−</button><output id="q_bait">0</output><button type="button" data-q="bait" data-d="1">+</button></div></div>
+<div class="add"><span>${t.snork} <small>100 ${t.each}</small></span><div class="qty"><button type="button" data-q="snorkel" data-d="-1">−</button><output id="q_snorkel">0</output><button type="button" data-q="snorkel" data-d="1">+</button></div></div>
 <p class="mh">${t.meals}</p>
 <div class="add"><span>${t.msea} <small>800 ${t.meal}</small><br><small>${t.msea_d}</small></span><div class="qty"><button type="button" data-q="meal_sea" data-d="-1">−</button><output id="q_meal_sea">0</output><button type="button" data-q="meal_sea" data-d="1">+</button></div></div>
 <div class="add"><span>${t.mfish} <small>350 ${t.meal}</small><br><small>${t.mfish_d}</small></span><div class="qty"><button type="button" data-q="meal_fish" data-d="-1">−</button><output id="q_meal_fish">0</output><button type="button" data-q="meal_fish" data-d="1">+</button></div></div>
@@ -110,7 +111,7 @@ ${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.car
 var L=${JSON.stringify(L)},T=${JSON.stringify({errs: t.errs, free: t.free, busy: t.busy, pick: t.pick, cur: t.cur, upd: t.upd, okc: t.okc, short: t.short, rej: t.rej, why: t.why, gmax: t.gmax, mfx: t.mfx, from: t.from, to: t.to, nextd: t.nextd})},LAB=${JSON.stringify(labels)},WA=${JSON.stringify(WA)};
 var __name=function(f){return f},__name2=__name;   // bundler keep-names helper used inside quote()
 var quote=${quote.toString()};
-var f=document.getElementById('bf'),q={rods:0,bait:0,meal_sea:0,meal_fish:0},busy=[],busyKey='',t0=Date.now(),taken=false,HOL=[];
+var f=document.getElementById('bf'),q={rods:0,bait:0,snorkel:0,meal_sea:0,meal_fish:0},busy=[],busyKey='',t0=Date.now(),taken=false,HOL=[];
 fetch('/api/holidays').then(function(r){return r.json()}).then(function(j){HOL=j.dates||[];avail()}).catch(function(){});
 function $(i){return document.getElementById(i)}
 function money(n){return Number(n).toLocaleString('en-US')+' '+T.cur}
@@ -118,7 +119,7 @@ function pad(n){return String(n).padStart(2,'0')}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function add(s,n){var d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)}
 var tmr=add(ymd(new Date()),1);$('bdate').min=tmr;$('bdate').max=add(tmr,364);
-function state(){return {boat:f.boat.value,trip:f.trip.value,date:f.date.value,holiday:HOL.indexOf(f.date.value)>=0,fishing:f.fishing.checked,h24:f.h24.checked,rods:q.rods,bait:q.bait,meal_sea:q.meal_sea,meal_fish:q.meal_fish,guests:f.guests.value}}
+function state(){return {boat:f.boat.value,trip:f.trip.value,date:f.date.value,holiday:HOL.indexOf(f.date.value)>=0,fishing:f.fishing.checked,h24:f.h24.checked,rods:q.rods,bait:q.bait,snorkel:q.snorkel,meal_sea:q.meal_sea,meal_fish:q.meal_fish,guests:f.guests.value}}
 function hr(t){var h=+t.slice(0,2),m=t.slice(3),mm=m==='00'?'':':'+m,h12=(h%12)||12;if(L==='en')return h12+mm+(h<12?' AM':' PM');return h12+mm+' '+(h<12?'الصبح':h<16?'الظهر':h<18?'العصر':'المغرب')}
 function opts(){var s=state(),d=s.date||add(ymd(new Date()),1),r=quote(Object.assign({},s,{date:d,trip:'day'}));if(!r.opts)r=quote(Object.assign({},s,{date:d,trip:'sunset'}));var o=r.opts||{};
  $('w_day').hidden=!o.day;$('w_sun').hidden=!o.sunset;$('noday').hidden=!!o.day||!s.date;
