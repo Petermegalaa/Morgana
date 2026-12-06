@@ -1,0 +1,153 @@
+// GET /captain — the captain's phone app: today's trips, photograph the daily paper, check the numbers, close the day.
+// Same page for staff (they also record cash handed over by the captain).
+const PAGE = String.raw`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f4c5c"><link rel="manifest" href="/captain.webmanifest"><link rel="apple-touch-icon" href="/img/app-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><title>Morgana · الريس</title>
+<style>
+:root{--bg:#f3f1ec;--card:#fff;--ink:#14232a;--mute:#6b7c82;--line:#e3dfd6;--sea:#0f4c5c;--ok:#1f8a5b;--warn:#c98a12;--bad:#c2453d;--r:18px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--sea);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 14px}
+header .t{display:flex;justify-content:space-between;align-items:center;font-weight:700}header small{opacity:.8;font-weight:400}
+.bal{margin-top:10px;background:rgba(255,255,255,.12);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:baseline}
+.bal b{font-size:1.6rem;font-variant-numeric:tabular-nums}
+main{padding:14px 14px 110px;max-width:640px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.card,.f,.g2>*,.ex>*{min-width:0}
+h2{font-size:1rem;margin:8px 4px 0;color:var(--mute);font-weight:600}
+.card{background:var(--card);border-radius:var(--r);padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.mute{color:var(--mute);font-size:.88rem}
+.big{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;background:#eef3f4;border-radius:999px;padding:2px 10px;font-size:.8rem;margin:2px 0 0 4px}
+.badge{border-radius:999px;padding:3px 10px;font-size:.78rem;font-weight:700}.badge.ok{background:#e3f4ea;color:var(--ok)}.badge.due{background:#fbefd6;color:#8a5d00}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}.btns.three{grid-template-columns:1fr 1fr 1fr}
+.b{border:0;border-radius:14px;padding:12px;font-weight:700;background:#eef3f4;color:var(--sea);text-align:center;text-decoration:none;cursor:pointer;display:block}
+.b.p{background:var(--sea);color:#fff}.b.g{background:var(--ok);color:#fff}.b.w{background:#fff;border:1px solid var(--line)}
+nav{position:fixed;inset-inline:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;padding:12px 4px 10px;font-weight:600;color:var(--mute)}nav button.on{color:var(--sea)}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom));z-index:7;border:0;border-radius:999px;background:var(--sea);color:#fff;font-weight:800;padding:14px 22px;box-shadow:0 8px 24px rgba(15,76,92,.35);font-size:1.02rem}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none}.sheet.on{display:block}
+.sheet header{display:flex;justify-content:space-between;align-items:center}
+.f{display:grid;gap:4px}.f label{font-size:.85rem;color:var(--mute)}
+.ex select,.ex input{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 10px;background:#fff;font-size:1rem;min-width:0}
+.f input,.f select,.f textarea{width:100%;min-width:0;max-width:100%;-webkit-appearance:none;appearance:none;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;font-size:1.05rem}
+.f input[inputmode=numeric]{font-variant-numeric:tabular-nums;text-align:left;direction:ltr}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.unc input,.unc select{border-color:var(--warn);background:#fff8e6}.unc label::after{content:" · اتأكد من الرقم";color:var(--warn);font-weight:700}
+.ex{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 40px;gap:8px;align-items:center}.ex button{border:0;background:#fbe9e7;color:var(--bad);border-radius:10px;width:40px;height:44px;font-size:1.2rem}
+.sum{display:grid;gap:4px;background:#fff;border-radius:14px;padding:12px}.sum .row b{font-variant-numeric:tabular-nums}
+.alert{background:#fff4f2;border:1px solid #f3c6bf;color:#8b2c22;border-radius:12px;padding:10px;font-size:.9rem}
+.photo{width:100%;max-height:260px;object-fit:contain;background:#000;border-radius:14px}
+.spin{display:inline-block;width:18px;height:18px;border:3px solid #fff;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-3px}@keyframes s{to{transform:rotate(360deg)}}
+.led .row{border-bottom:1px solid var(--line);padding:8px 0}.led .row:last-child{border:0}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.login{max-width:420px;margin:15vh auto;padding:16px}
+</style></head><body>
+<div id="app"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<script>
+var K='',D=null,TAB='trips',$=function(s){return document.querySelector(s)};
+var fmt=function(n){return Number(n||0).toLocaleString('en-US')};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})};
+var BOAT={morgana:'Morgana',portofino2:'Portofino 2',coquette:'Coquette'};
+var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
+function dlab(d){var t=new Date(d+'T12:00:00Z');return DAYS[t.getUTCDay()]+' '+t.getUTCDate()+'/'+(t.getUTCMonth()+1)}
+function hm(s){var h=+s.slice(11,13),m=s.slice(14,16);return (h%12||12)+(m!='00'?':'+m:'')+(h<12?'ص':'م')}
+(function(){try{var u=new URL(location.href),k=u.searchParams.get('k');if(k){localStorage.setItem('mk',k);u.searchParams.delete('k');history.replaceState(0,'',u.pathname)}K=localStorage.getItem('mk')||''}catch(e){}})();
+async function api(p,b,raw){var o={headers:{'x-key':K}};if(b!==undefined){o.method='POST';if(raw){o.body=b;o.headers['content-type']='image/jpeg'}else{o.body=JSON.stringify(b);o.headers['content-type']='application/json'}}
+ var r=await fetch(p,o);if(r.status==401){localStorage.removeItem('mk');K='';login();throw 0}return r.json()}
+function login(){document.getElementById('app').innerHTML='<div class="login card"><b>Morgana · الريس</b><p class="mute">اكتب المفتاح اللي اتبعتلك (مرة واحدة بس على الموبايل ده).</p><div class="f"><input id="lk" dir="ltr" autocomplete="off"></div><button class="b p" id="lgo">دخول</button></div>';
+ $('#lgo').onclick=function(){K=$('#lk').value.trim();localStorage.setItem('mk',K);load()}}
+async function load(){if(!K)return login();D=await api('/api/captain');render()}
+function balHtml(){var b=D.balance;return '<div class="bal"><span>'+(b>=0?'معاك عهدة':'ليك عندنا')+'</span><b class="'+(b>=0?'':'neg')+'" style="color:#fff">'+fmt(Math.abs(b))+' ج</b></div>'}
+function render(){var staff=D.me.role!='captain';
+ var h='<header><div class="t"><span>Morgana · الريس</span><small>'+esc(D.me.name)+'</small></div>'+balHtml()+'</header><main>';
+ if(TAB=='trips'){
+  var td=D.today,groups={};D.trips.forEach(function(t){var d=t.start.slice(0,10);(groups[d]=groups[d]||[]).push(t)});
+  var ds=Object.keys(groups).sort(),up=ds.filter(function(d){return d>=td}),past=ds.filter(function(d){return d<td}).reverse();
+  if(!ds.length)h+='<div class="card mute">مفيش رحلات الأيام دي.</div>';
+  up.concat(past).forEach(function(d){h+='<h2>'+(d==td?'النهارده · ':'')+dlab(d)+'</h2>';groups[d].forEach(function(t){h+=tripCard(t)})});
+  h+='<div class="btns" style="margin-top:6px"><button class="b w" id="noTrip">➖ مصروف من غير رحلة</button>'+(staff?'<button class="b w" id="hand">💵 استلمت فلوس من الريس</button>':'<span></span>')+'</div>';
+ } else {
+  h+='<div class="card led">'+(D.ledger.length?D.ledger.map(function(e){var lab=e.type=='handover'?'💵 اتسلّم لـ '+esc(e.by):e.type=='expense'?'➖ مصروف':'⛵ رحلة';
+   return '<div class="row" data-e="'+e.id+'"><div><b>'+lab+'</b> <span class="mute">'+dlab(e.date)+'</span><div class="mute">'+(e.type=='handover'?esc(e.note):(e.cash?'كاش '+fmt(e.cash)+' · ':'')+'صرف '+fmt(e.spent))+(e.img?' · 📷':'')+'</div></div><div style="text-align:left"><b class="'+(e.delta>=0?'pos':'neg')+'">'+(e.delta>=0?'+':'−')+fmt(Math.abs(e.delta))+'</b><div class="mute">'+(e.bal>=0?'معاه ':'ليه ')+fmt(Math.abs(e.bal))+'</div></div></div>'}).join(''):'<div class="mute">لسه مفيش حاجة متسجلة. العهدة بتبدأ من صفر.</div>')+'</div>';
+ }
+ h+='</main><button class="fab" id="snap">📷 صوّر الورقة</button><nav><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 العهدة</button></nav><div class="sheet" id="sh"></div>';
+ document.getElementById('app').innerHTML=h;
+ document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){TAB=b.dataset.tab;render()}});
+ $('#snap').onclick=function(){PEND={type:'trip'};$('#cam').click()};
+ var nt=$('#noTrip');if(nt)nt.onclick=function(){openForm({type:'expense',date:D.today})};
+ var hd=$('#hand');if(hd)hd.onclick=handover;
+ document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.close});PEND={type:'trip',booking:t};$('#cam').click()}});
+ document.querySelectorAll('[data-manual]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.manual});openForm({type:'trip',booking:t})}});
+ document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEntry(b.dataset.edit)}});
+ document.querySelectorAll('[data-e]').forEach(function(r){r.onclick=function(){openEntry(r.dataset.e)}});
+}
+function tripCard(t){var ex=t.extras||{},XN={rod:'سنانير',bait:'أطباق طعم',snorkel:'نضارات',meal_sea:'وجبة بحري',meal_fish:'وجبة سمك'};
+ var chips=Object.keys(ex).filter(function(k){return ex[k]>0}).map(function(k){return '<span class="chip">'+ex[k]+' '+XN[k]+'</span>'}).join('');
+ var tel=String(t.phone||'').replace(/\D/g,'');
+ return '<div class="card"><div class="row"><b>'+esc(BOAT[t.boat]||t.boat)+' · '+hm(t.start)+' – '+hm(t.end)+'</b>'+(t.closed?'<span class="badge ok">✓ اتقفلت</span>':'<span class="badge due">مستني التقفيل</span>')+'</div>'+
+ '<div class="row"><span>'+esc(t.name)+(t.guests?' · '+t.guests+' أفراد':'')+(t.kind=='fishing'?' · صيد':'')+'</span></div>'+(chips?'<div>'+chips+'</div>':'')+(t.note?'<div class="mute">'+esc(t.note)+'</div>':'')+
+ '<div class="row"><span class="mute">يتحصّل على المركب</span><span class="big">'+fmt(t.rest)+' ج</span></div>'+
+ '<div class="btns three"><a class="b w" href="tel:+'+tel+'">📞 اتصال</a><a class="b w" href="https://wa.me/'+tel+'" target="_blank">واتساب</a>'+(t.closed?'<button class="b w" data-edit="'+t.closed+'">✏️ تعديل</button>':'<button class="b w" data-manual="'+t.id+'">✍️ يدوي</button>')+'</div>'+
+ (t.closed?'':'<button class="b p" data-close="'+t.id+'">📷 صوّر ورقة الرحلة وقفّلها</button>')+'</div>'}
+var PEND=null;
+$('#cam').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var p=PEND||{type:'trip'};
+ openForm(Object.assign({},p,{loading:true,preview:URL.createObjectURL(f)}));
+ try{var blob=await shrink(f);var j=await api('/api/captain/read',blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read)p.readFail=true;openForm(p)}
+ catch(e){p.readFail=true;openForm(p)}};
+async function shrink(file){var img=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ var blob,q=.85;do{blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',q)});q-=.15}while(blob.size>1200000&&q>.3);return blob}
+function catOf(label){var l=String(label||'');var m=[['fuel',/بنز|سولار|بنزين|fuel/],['oil',/زيت|oil/],['bait',/طعم|bait/],['rods',/سنان|سنار|rod/],['food',/أكل|اكل|وجب|food/],['permit',/تصر|رخص|permit/],['taxi',/تاكس|تكس|مواصل|taxi/],['tips',/تيب|بقشيش/],['maint',/صيان|تصليح|حديد|باور/],['ice',/تلج|ثلج/],['trip',/رحل/]];for(var i=0;i<m.length;i++)if(m[i][1].test(l))return m[i][0];return 'other'}
+var F=null;
+function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.booking||null;
+ if(p.entry){var e=p.entry;r={date:e.date,trip:e.cash,captain:e.captain,sailor:e.sailor,expenses:e.expenses.map(function(x){return{label:x.note||D.cats[x.cat],cat:x.cat,amount:x.amount}})};bk=D.trips.find(function(t){return t.id==e.bookingId})||null;p.img=p.img||e.img}
+ var date=r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:(bk?bk.start.slice(0,10):(p.date||D.today));
+ if(!bk&&p.type=='trip'){var same=D.trips.filter(function(t){return t.start.slice(0,10)==date&&!t.closed});if(same.length==1)bk=same[0]}
+ var isU=function(k){return p.read&&(r[k]==null||unc.indexOf(k)>=0)};
+ var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||''}});
+ var opts=function(sel){return Object.keys(D.cats).map(function(k){return '<option value="'+k+'"'+(k==sel?' selected':'')+'>'+D.cats[k]+'</option>'}).join('')};
+ var trips=D.trips.filter(function(t){return t.start.slice(0,10)==date});
+ var h='<header><b>'+(p.type=='expense'?'مصروف من غير رحلة':p.entry?'تعديل التقفيل':'تقفيل الرحلة')+'</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>';
+ if(p.preview||p.img)h+='<img class="photo" src="'+(p.preview||('/api/captain/img/'+p.img+'?k='+encodeURIComponent(K)))+'" alt="">';
+ if(p.loading)h+='<div class="card"><span><span class="spin" style="border-color:var(--sea);border-right-color:transparent"></span> بقرا الأرقام من الصورة…</span></div>';
+ else{
+  if(p.readFail)h+='<div class="alert">ما عرفتش أقرا الورقة كويس. اكتب الأرقام بإيدك، والصورة اتحفظت مع التقفيل.</div>';
+  else if(p.read)h+='<div class="card mute">قريت الأرقام من الورقة. <b>راجعها</b> قبل الحفظ، والخانات الصفرا اتأكد منها.</div>';
+  h+='<div class="card"><div class="g2"><div class="f"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
+   (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(BOAT[t.boat])+' · '+esc(t.name)+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div>'+
+   (p.type=='trip'?'<div class="g2"><div class="f'+(isU('trip')?' unc':'')+'"><label>اتحصّل كاش (رحلة)</label><input id="fc" inputmode="numeric" value="'+(r.trip!=null?r.trip:(bk?bk.rest:''))+'"></div><div class="f"><label>اتحصّل انستاباي</label><input id="fi" inputmode="numeric" value="'+(p.entry?p.entry.insta||'':'')+'"></div></div>'+(bk?'<div class="mute">المفروض يتحصّل '+fmt(bk.rest)+' ج</div>':''):'')+
+   '<div class="g2"><div class="f'+(isU('captain')?' unc':'')+'"><label>ريس</label><input id="fr" inputmode="numeric" value="'+(r.captain!=null?r.captain:(p.type=='trip'?550:''))+'"></div><div class="f'+(isU('sailor')?' unc':'')+'"><label>بحري</label><input id="fs" inputmode="numeric" value="'+(r.sailor!=null?r.sailor:(p.type=='trip'?300:''))+'"></div></div></div>'+
+   '<div class="card"><b>المصاريف</b><div id="exl">'+exs.map(function(x){return exRow(x,opts)}).join('')+'</div><button class="b w" id="exa">+ مصروف</button></div>'+
+   '<div class="card"><div class="f"><label>ملاحظة</label><textarea id="fn" rows="2">'+esc(p.entry?p.entry.note:'')+'</textarea></div></div>'+
+   '<div class="sum" id="sum"></div>'+(p.read&&(r.net!=null||r.total!=null)?'<div class="mute" id="paper">في الورقة: '+(r.net!=null?'الصافي '+fmt(r.net):'')+(r.total!=null?' · الإجمالي '+fmt(r.total):'')+'</div>':'')+
+   '<div id="ferr"></div><button class="b g" id="fsave" style="padding:16px;font-size:1.1rem">✓ حفظ</button>'+(p.entry&&D.me.role!='captain'?'<button class="b w" id="fdel" style="color:var(--bad)">مسح التقفيل ده</button>':'');
+ }
+ h+='</main>';var sh=$('#sh');sh.innerHTML=h;sh.classList.add('on');window.scrollTo(0,0);
+ $('#fx').onclick=function(){sh.classList.remove('on');sh.innerHTML=''};
+ if(p.loading)return;
+ $('#exa').onclick=function(){$('#exl').insertAdjacentHTML('beforeend',exRow({cat:'fuel',amount:''},opts));calc()};
+ sh.oninput=calc;sh.onclick=function(e){var x=e.target.closest('[data-rmx]');if(x){x.parentNode.remove();calc()}};
+ $('#fd').onchange=function(){F.date=$('#fd').value;F.read=Object.assign({},F.read||{},{date:F.date});};
+ $('#fsave').onclick=save;var del=$('#fdel');if(del)del.onclick=async function(){if(!confirm('تمسح التقفيل ده؟'))return;await api('/api/captain',{action:'delete',id:p.entry.id});sh.classList.remove('on');load()};
+ calc()}
+function exRow(x,opts){return '<div class="ex" style="margin-bottom:8px"><select>'+opts(x.cat)+'</select><input inputmode="numeric" placeholder="المبلغ" value="'+(x.amount||'')+'"><button type="button" data-rmx>×</button>'+(x.note&&x.note!=D.cats[x.cat]?'<input type="hidden" value="'+esc(x.note)+'">':'')+'</div>'}
+function num(id){var e=$(id);return e?Math.max(0,parseInt(String(e.value).replace(/[^\d]/g,''))||0):0}
+function exs(){return [].slice.call(document.querySelectorAll('#exl .ex')).map(function(r){var i=r.querySelectorAll('input');return{cat:r.querySelector('select').value,amount:Math.max(0,parseInt(String(i[0].value).replace(/[^\d]/g,''))||0),note:i[1]?i[1].value:''}}).filter(function(x){return x.amount>0})}
+function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs')+exs().reduce(function(a,x){return a+x.amount},0),net=cash-sp;
+ var prev=D.balance-(F.entry?F.entry.delta:0),after=prev+net;
+ $('#sum').innerHTML='<div class="row"><span>اتحصّل كاش</span><b>'+fmt(cash)+'</b></div><div class="row"><span>اتصرف (ريس + بحري + مصاريف)</span><b>'+fmt(sp)+'</b></div><div class="row"><span><b>الصافي</b></span><b class="'+(net>=0?'pos':'neg')+'">'+(net<0?'−':'')+fmt(Math.abs(net))+'</b></div><div class="row mute"><span>العهدة قبل</span><span>'+(prev>=0?'معاه ':'ليه ')+fmt(Math.abs(prev))+'</span></div><div class="row"><span><b>العهدة بعد</b></span><b>'+(after>=0?'معاه ':'ليه ')+fmt(Math.abs(after))+'</b></div>';
+ var r=F.read||{},w='';if(r.net!=null&&Math.abs(r.net-net)>0)w='الصافي اللي في الورقة ('+fmt(r.net)+') مختلف عن الحساب ('+fmt(net)+'). راجع الأرقام.';
+ $('#ferr').innerHTML=w?'<div class="alert">'+w+'</div>':''}
+async function save(){var b=$('#fsave');b.disabled=true;b.innerHTML='<span class="spin"></span>';
+ var body={type:F.type,id:F.entry?F.entry.id:undefined,date:$('#fd').value,bookingId:$('#fb')?$('#fb').value:null,cash:num('#fc'),insta:num('#fi'),captain:num('#fr'),sailor:num('#fs'),expenses:exs(),note:$('#fn').value,img:F.img||null};
+ try{var j=await api('/api/captain',body);if(!j.ok)throw j;$('#sh').classList.remove('on');await load();toast('اتحفظ ✓')}catch(e){b.disabled=false;b.textContent='✓ حفظ';$('#ferr').innerHTML='<div class="alert">ما اتحفظش: '+esc((e&&e.error)||'جرّب تاني')+'</div>'}}
+function openEntry(id){var e=D.ledger.find(function(x){return x.id==id});if(!e)return;if(e.type=='handover'){if(D.me.role!='captain'&&confirm('تمسح التسليم ده ('+fmt(e.amount)+')؟'))api('/api/captain',{action:'delete',id:id}).then(load);return}openForm({type:e.type,entry:e})}
+async function handover(){var a=prompt('استلمت كام من الريس؟');if(!a)return;var n=parseInt(String(a).replace(/[^\d]/g,''))||0;if(!n)return;var note=prompt('ملاحظة (اختياري)')||'';await api('/api/captain',{type:'handover',date:D.today,amount:n,note:note});await load();toast('اتسجل ✓')}
+function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:20px;inset-inline:20px;z-index:50;background:#1f8a5b;color:#fff;padding:12px;border-radius:14px;text-align:center;font-weight:700';document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
+load().catch(function(){});
+</script></body></html>`;
+
+export function onRequestGet() {
+  return new Response(PAGE, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex'}});
+}
