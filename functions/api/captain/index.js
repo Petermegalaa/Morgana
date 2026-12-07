@@ -5,12 +5,14 @@ import {cleanEntry, listLedger, CATS} from '../../_ledger.js';
 import {cairo} from '../../_receipt.js';
 
 // GET /api/captain → trips around today, the ledger and the balance (captain or staff key)
-export async function onRequestGet({request, env}) {
+export async function onRequestGet({request, env, waitUntil}) {
   const me = await who(env, request, {captain: true}); if (!me) return deny();
   const today = cairo(Date.now()).slice(0, 10);
   const url = new URL(request.url);
   const from = url.searchParams.get('from') || addDays(today, -3), to = url.searchParams.get('to') || addDays(today, 3);
   const [bks, led, cfg] = await Promise.all([listBookings(env, from, to), listLedger(env), getCfg(env)]);
+  // a closing that didn't reach the Google Sheet last time is retried here
+  if (await env.BOATS.get('sheetdirty')) waitUntil(syncLedger(env, null));
   const closed = Object.fromEntries(led.list.filter(e => e.bookingId).map(e => [e.bookingId, e.id]));
   const trips = bks.filter(b => b.status !== 'cancelled' && (me.role !== 'captain' || (me.boats || []).includes(b.boat)))
     .map(b => ({id: b.id, boat: b.boat, start: b.start, end: b.end, trip: b.trip, kind: b.kind, name: b.name, phone: b.phone, phone2: b.phone2,
@@ -28,7 +30,7 @@ export async function onRequestPost({request, env, waitUntil}) {
     const led = await listLedger(env); const e = led.list.find(x => x.id === body.id);
     if (!e) return json({error: 'not_found'}, 404);
     await env.BOATS.delete(`lg:${e.date}:${e.id}`);
-    waitUntil(syncLedger(env, null));
+    await env.BOATS.put('sheetdirty', '1'); waitUntil(syncLedger(env, null));
     return json({ok: true});
   }
   const e = cleanEntry(body, me);
@@ -47,6 +49,6 @@ export async function onRequestPost({request, env, waitUntil}) {
     const raw = key && await env.BOATS.get(key);
     if (raw) { const b = JSON.parse(raw); b.closeout = {id: e.id, cash: e.cash, insta: e.insta, spent: e.spent, by: e.by}; await env.BOATS.put(key, JSON.stringify(b)); }
   }
-  waitUntil(syncLedger(env, e));
+  await env.BOATS.put('sheetdirty', '1'); waitUntil(syncLedger(env, e));
   return json({ok: true, entry: e});
 }

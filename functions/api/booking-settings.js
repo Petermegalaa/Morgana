@@ -40,6 +40,8 @@ export async function onRequestPost({request, env}) {
     cfg.sheet = {...(cfg.sheet || {}), url: u};
     await env.BOATS.put('cfg', JSON.stringify(cfg));
     return json({ok: true, ping: await pingSheet(env)});
+  } else if (body.action === 'sheet_log') {
+    return json({ok: true, log: JSON.parse(await env.BOATS.get('sheetlog') || '[]'), dirty: !!(await env.BOATS.get('sheetdirty'))});
   } else if (body.action === 'sheet_sync_all') {
     const all = await listBookings(env, '2020-01-01', '2099-12-31');
     const a = await syncBookings(env, all), b = await syncLedger(env, null);
