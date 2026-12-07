@@ -4,11 +4,26 @@ import {listLedger} from './_ledger.js';
 import {SITE} from './_lib.js';
 
 async function hook(env) { const c = await getCfg(env); return c.sheet && c.sheet.url && c.sheet.secret ? c.sheet : null; }
-async function post(h, body) {
+async function post(h, body, env) {
+  const t0 = Date.now(); let res;
   try {
     const r = await fetch(h.url, {method: 'POST', headers: {'content-type': 'text/plain'}, body: JSON.stringify({...body, secret: h.secret}), redirect: 'follow'});
-    const t = await r.text(); try { return JSON.parse(t); } catch (e) { return {error: 'bad_reply', status: r.status, body: t.slice(0, 200)}; }
-  } catch (e) { return {error: String(e).slice(0, 200)}; }
+    const t = await r.text(); try { res = JSON.parse(t); } catch (e) { res = {error: 'bad_reply', status: r.status, body: t.slice(0, 200)}; }
+  } catch (e) { res = {error: String(e).slice(0, 200)}; }
+  if (env) {   // keep the last few results so staff can see whether the sheet is receiving updates
+    try {
+      const log = JSON.parse(await env.BOATS.get('sheetlog') || '[]');
+      log.unshift({t: t0, ms: Date.now() - t0, kind: body.kind, ok: !!(res && res.ok), err: res && res.error ? String(res.error).slice(0, 160) : undefined, img: res && res.img ? 1 : undefined});
+      await env.BOATS.put('sheetlog', JSON.stringify(log.slice(0, 15)));
+      if (body.kind === 'ledger') { if (res && res.ok) await env.BOATS.delete('sheetdirty'); else await env.BOATS.put('sheetdirty', '1'); }
+    } catch (e) {}
+  }
+  return res;
+}
+// signed link the Apps Script uses to fetch a paper photo (no image bytes pass through the worker)
+export async function imgSig(secret, id) {
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret + ':img:' + id));
+  return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 const XN = {rod: 'سنانير', bait: 'أطباق طعم', snorkel: 'نضارات سنوركلينج', meal_sea: 'وجبة بحري', meal_fish: 'وجبة سمك'};
 export const sheetBooking = b => ({id: b.id, date: b.date, start: b.start, end: b.end, boat: b.boat, trip: b.trip, name: b.name, phone: b.phone, guests: b.guests,
@@ -18,25 +33,19 @@ export const sheetBooking = b => ({id: b.id, date: b.date, start: b.start, end: 
 
 export async function syncBookings(env, bookings, deleted = []) {
   const h = await hook(env); if (!h) return {skipped: true};
-  return post(h, {kind: 'bookings', bookings: bookings.map(sheetBooking), deleted});
+  return post(h, {kind: 'bookings', bookings: bookings.map(sheetBooking), deleted}, env);
 }
 export async function syncLedger(env, changed) {
   const h = await hook(env); if (!h) return {skipped: true};
   const led = await listLedger(env);
   const bookings = {};
   for (const b of await listBookings(env, '2020-01-01', '2099-12-31')) bookings[b.id] = {name: b.name, total: b.total, paid: b.paid, status: b.status};
-  let image = null;
-  if (changed && changed.img) {
-    const buf = await env.BOATS.get('lgimg:' + changed.img, 'arrayBuffer');
-    if (buf) {
-      const bytes = new Uint8Array(buf); let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
-      const who = changed.bookingId && bookings[changed.bookingId] ? bookings[changed.bookingId].name : (changed.type === 'expense' ? 'مصروف' : 'رحلة');
-      image = {id: changed.img, name: `${changed.date} ${who} ${changed.img}.jpg`, data: btoa(s)};
-    }
-  }
   const M = {instapay: 'انستاباي', cash: 'كاش', bank: 'تحويل بنكي'};
-  const list = led.list.map(e => ({...e, imgNew: !!(changed && e.id === changed.id && image),
-    note: e.type === 'handover' ? ['لـ ' + (e.to || 'Peter'), M[e.method], e.note].filter(Boolean).join(' · ') : e.note}));
-  return post(h, {kind: 'ledger', ledger: list, bookings, image});
+  // photos: each entry carries a signed link; the Apps Script downloads the ones it hasn't saved to Drive yet
+  const list = await Promise.all(led.list.map(async e => ({...e,
+    imgUrl: e.img ? `${SITE}/api/captain/img/${e.img}?s=${await imgSig(h.secret, e.img)}` : '',
+    imgName: e.img ? `${e.date} ${e.bookingId && bookings[e.bookingId] ? bookings[e.bookingId].name : (e.type === 'expense' ? 'مصروف' : 'رحلة')} ${e.img}.jpg` : '',
+    note: e.type === 'handover' ? ['لـ ' + (e.to || 'Peter'), M[e.method], e.note].filter(Boolean).join(' · ') : e.note})));
+  return post(h, {kind: 'ledger', ledger: list, bookings}, env);
 }
-export async function pingSheet(env) { const h = await hook(env); if (!h) return {error: 'no_url'}; return post(h, {kind: 'ping'}); }
+export async function pingSheet(env) { const h = await hook(env); if (!h) return {error: 'no_url'}; return post(h, {kind: 'ping'}, env); }

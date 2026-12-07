@@ -17,7 +17,7 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActive();
     if (p.kind === 'ping') return out({ok: true, sheet: ss.getName()});
     if (p.kind === 'bookings') { (p.bookings || []).forEach(b => upsertBooking(ss, b)); (p.deleted || []).forEach(id => deleteBooking(ss, id)); return out({ok: true}); }
-    if (p.kind === 'ledger') { const img = p.image ? saveImage(p.image) : null; writeLedger(ss, p.ledger || [], p.bookings || {}, img); return out({ok: true, img: img}); }
+    if (p.kind === 'ledger') { const img = null; writeLedger(ss, p.ledger || [], p.bookings || {}, img); return out({ok: true, img: img}); }
     return out({error: 'kind'});
   } finally { lock.releaseLock(); }
 }
@@ -31,7 +31,7 @@ function tab(ss, name, head) {
 }
 function d(s) { return String(s).slice(0, 10); }
 function wd(s) { const p = String(s).slice(0, 10).split('-'); return DAYS[new Date(Date.UTC(+p[0], +p[1] - 1, +p[2])).getUTCDay()]; }
-function mon(s) { const p = String(s).slice(0, 10).split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1] - 1] + '-' + p[0].slice(2); }
+function mon(s) { return String(s).slice(0, 7) + '-01'; }
 
 // ---- Reservations tab: one row per booking, updated in place
 function upsertBooking(ss, b) {
@@ -56,7 +56,8 @@ function saveImage(im) {
   const it = DriveApp.getFoldersByName(FOLDER), folder = it.hasNext() ? it.next() : DriveApp.createFolder(FOLDER);
   const name = im.name || ('paper-' + im.id + '.jpg');
   const ex = folder.getFilesByName(name); if (ex.hasNext()) return ex.next().getUrl();
-  return folder.createFile(Utilities.newBlob(Utilities.base64Decode(im.data), 'image/jpeg', name)).getUrl();
+  const blob = im.url ? UrlFetchApp.fetch(im.url).getBlob().setName(name) : Utilities.newBlob(Utilities.base64Decode(im.data), 'image/jpeg', name);
+  return folder.createFile(blob).getUrl();
 }
 
 // ---- العهدة tab (rewritten each time) + Daily Rental rows (one per closed trip / expense day, matched by the website ID in column AA)
@@ -66,7 +67,7 @@ function writeLedger(ss, list, bookings, newImg) {
   const props = PropertiesService.getScriptProperties();
   const rows = list.map(e => {
     let img = props.getProperty('img:' + e.img) || '';
-    if (e.img && newImg && e.imgNew) { img = newImg; props.setProperty('img:' + e.img, newImg); }
+    if (e.img && !img && e.imgUrl) { try { img = saveImage({url: e.imgUrl, name: e.imgName, id: e.img}); props.setProperty('img:' + e.img, img); } catch (err) { img = ''; } }
     const tripEx = (e.expenses || []).filter(x => x.cat === 'trip').reduce((a, x) => a + x.amount, 0);
     const other = (e.expenses || []).filter(x => x.cat !== 'trip').reduce((a, x) => a + x.amount, 0);
     const b = bookings[e.bookingId] || {};
