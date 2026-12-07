@@ -93,7 +93,7 @@ function render(){var cap=D.me.role=='captain';
   h+='<div class="card led">'+(D.ledger.length?D.ledger.map(entryRow).join(''):'<div class="mute">'+(cap?'لسه ما قفلتش حساب قبل كده.':'لسه مفيش حاجة متسجلة. العهدة بتبدأ من صفر.')+'</div>')+'</div>';
  }
  var nOpen=(D.open||[]).length;
- h+='</main>'+(TAB=='trips'?'<button class="fab" id="snap">📷 صوّر الورقة</button>':'')+'<nav style="grid-template-columns:1fr 1fr 1fr"><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="done" class="'+(TAB=='done'?'on':'')+'">✓ اتقفلت'+(nOpen?' ('+nOpen+')':'')+'</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 '+(cap?'الحسابات اللي اتقفلت':'العهدة')+'</button></nav><div class="sheet" id="sh"></div>';
+ h+='</main>'+(TAB=='trips'?'<button class="fab" id="snap">📷 صوّر الورقة</button>':'')+'<nav style="grid-template-columns:1fr 1fr 1fr"><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="done" class="'+(TAB=='done'?'on':'')+'">✓ اتقفلت'+(nOpen?' ('+nOpen+')':'')+'</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 '+(cap?'الحسابات':'العهدة')+'</button></nav><div class="sheet" id="sh"></div>';
  document.getElementById('app').innerHTML=h;
  document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){TAB=b.dataset.tab;render()}});
  var sn=$('#snap');if(sn)sn.onclick=function(){PEND={type:'trip'};$('#cam').click()};
