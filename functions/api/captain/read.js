@@ -72,7 +72,7 @@ const GSCHEMA = {type: 'OBJECT', properties: {
 
 async function gemini(env, bytes) {
   let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
-  const models = [env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean);
+  const models = [env.GEMINI_MODEL, ...(await geminiModels(env))].filter((m, i, a) => m && a.indexOf(m) === i).slice(0, 6);
   let lastErr = '';
   for (const model of models) {
     try {
@@ -81,7 +81,7 @@ async function gemini(env, bytes) {
         body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}],
           generationConfig: {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA}})});
       const j = await r.json();
-      if (!r.ok) { lastErr = (j.error && j.error.message || r.status) + ''; continue; }
+      if (!r.ok) { lastErr = model + ': ' + (j.error && j.error.message || r.status); if (r.status === 503 || r.status === 429) await new Promise(x => setTimeout(x, 600)); continue; }
       const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
       const d = JSON.parse(txt);
       return {model, read: flag(d)};
@@ -98,4 +98,21 @@ function flag(d) {
   if (d.net != null && d.trip != null && Math.abs((d.trip || 0) - spent - d.net) > 0) unclear.push('sum');
   return {date: d.date, trip: d.trip, captain: d.captain, sailor: d.sailor, trip_expenses: d.trip_expenses, expenses: ex,
     net: d.net, carried: d.carried, total: d.total, unclear};
+}
+
+// Models this key can use (vision-capable Gemini "flash"/"pro" models), newest first; cached for a day.
+async function geminiModels(env) {
+  const c = await env.BOATS.get('gmodels'); if (c) return JSON.parse(c);
+  let list = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers: {'x-goog-api-key': env.GEMINI_API_KEY}});
+    const j = await r.json();
+    const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, '')).filter(n => /^gemini-[\d.]+-(flash|pro)(-latest)?$|^gemini-(flash|pro)-latest$/.test(n));
+    const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
+    names.sort((a, b) => ver(b) - ver(a) || (a.includes('flash') ? -1 : 1));
+    if (names.length) list = names.filter(n => n.includes('flash')).concat(names.filter(n => n.includes('pro')));
+  } catch (e) {}
+  await env.BOATS.put('gmodels', JSON.stringify(list), {expirationTtl: 86400});
+  return list;
 }
