@@ -34,7 +34,9 @@ export async function syncLedger(env, changed) {
       image = {id: changed.img, name: `${changed.date} ${who} ${changed.img}.jpg`, data: btoa(s)};
     }
   }
-  const list = led.list.map(e => ({...e, imgNew: !!(changed && e.id === changed.id && image)}));
+  const M = {instapay: 'انستاباي', cash: 'كاش', bank: 'تحويل بنكي'};
+  const list = led.list.map(e => ({...e, imgNew: !!(changed && e.id === changed.id && image),
+    note: e.type === 'handover' ? ['لـ ' + (e.to || 'Peter'), M[e.method], e.note].filter(Boolean).join(' · ') : e.note}));
   return post(h, {kind: 'ledger', ledger: list, bookings, image});
 }
 export async function pingSheet(env) { const h = await hook(env); if (!h) return {error: 'no_url'}; return post(h, {kind: 'ping'}); }

@@ -27,6 +27,11 @@ const PROMPT = `This is a photo of a handwritten Arabic daily sheet from a boat 
 Answer with ONLY this JSON, numbers without commas, null when you can't read a value:
 {"date":"YYYY-MM-DD","trip":<number|null>,"captain":<number|null>,"sailor":<number|null>,"expenses":[{"label":"<word>","amount":<number>}],"net":<number|null>,"carried":<number|null>,"total":<number|null>,"unclear":["<field names you were not sure about>"]}`;
 
+export async function onRequestGet({request, env}) {
+  const me = await who(env, request); if (!me) return deny();
+  if (new URL(request.url).searchParams.get('refresh')) await env.BOATS.delete('gmodels');
+  return json({models: env.GEMINI_API_KEY ? await geminiModels(env) : null});
+}
 export async function onRequestPost({request, env}) {
   const me = await who(env, request, {captain: true}); if (!me) return deny();
   const buf = await request.arrayBuffer();
@@ -36,7 +41,7 @@ export async function onRequestPost({request, env}) {
   const m = new URL(request.url).searchParams.get('m');
   if (env.GEMINI_API_KEY && !m) {
     const g = await gemini(env, new Uint8Array(buf));
-    return json({ok: true, img, read: g.read, model: g.model, ai: true, error: g.error});
+    return json({ok: true, img, read: g.read, model: g.model, ai: true, error: g.error, ms: g.ms, log: me.role === 'captain' ? undefined : g.log});
   }
   // Workers AI vision models tested on real captain papers (Dec 2026) could not read Arabic handwriting reliably,
   // so without a Gemini key automatic reading stays off (staff can still test a model with ?m=).
@@ -72,22 +77,35 @@ const GSCHEMA = {type: 'OBJECT', properties: {
 
 async function gemini(env, bytes) {
   let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
-  const models = [env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest'].filter(Boolean);
-  let lastErr = '';
+  const good = await env.BOATS.get('gok');
+  const all = [env.GEMINI_MODEL, good, ...(await geminiModels(env))].filter((m, i, a) => m && a.indexOf(m) === i);
+  const models = [];
+  for (const mm of all) { if (!(await env.BOATS.get('gskip:' + mm))) models.push(mm); if (models.length >= 3) break; }
+  const t0 = Date.now(), log = [];
   for (const model of models) {
-    try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY},
-        body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}],
-          generationConfig: {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA}})});
-      const j = await r.json();
-      if (!r.ok) { lastErr = (j.error && j.error.message || r.status) + ''; continue; }
-      const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
-      const d = JSON.parse(txt);
-      return {model, read: flag(d)};
-    } catch (e) { lastErr = String(e).slice(0, 200); }
+    if (Date.now() - t0 > 40000) break;
+    for (const think of [true, false]) {
+      const gc = {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA};
+      if (think) gc.thinkingConfig = /gemini-2\.5-pro|-pro/.test(model) ? {thinkingBudget: 128} : {thinkingBudget: 0};
+      const t = Date.now();
+      try {
+        const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, signal: AbortSignal.timeout(30000),
+          body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}], generationConfig: gc})});
+        const j = await r.json();
+        if (!r.ok) {
+          log.push(`${model}${think ? '' : ' (no think cfg)'} ${r.status} ${Date.now() - t}ms ${(j.error && j.error.message || '').slice(0, 90)}`);
+          if (r.status === 400 && think) continue;          // model doesn't accept the thinking setting: try without it
+          if (r.status === 429 || r.status === 404 || r.status === 403) await env.BOATS.put('gskip:' + model, '1', {expirationTtl: r.status === 429 ? 600 : 86400});
+          break;                                            // busy / not allowed: next model
+        }
+        const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
+        if (good !== model) await env.BOATS.put('gok', model);
+        return {model, read: flag(JSON.parse(txt)), ms: Date.now() - t, log};
+      } catch (e) { log.push(`${model} ${String(e).slice(0, 80)} ${Date.now() - t}ms`); break; }
+    }
   }
-  return {read: null, error: lastErr.slice(0, 200)};
+  return {read: null, error: log.join(' | ').slice(0, 600), log};
 }
 // mark boxes to double-check: low confidence, or the numbers don't add up to the net written on the paper
 function flag(d) {
@@ -98,4 +116,21 @@ function flag(d) {
   if (d.net != null && d.trip != null && Math.abs((d.trip || 0) - spent - d.net) > 0) unclear.push('sum');
   return {date: d.date, trip: d.trip, captain: d.captain, sailor: d.sailor, trip_expenses: d.trip_expenses, expenses: ex,
     net: d.net, carried: d.carried, total: d.total, unclear};
+}
+
+// Models this key can use (vision-capable Gemini "flash"/"pro" models), newest first; cached for a day.
+async function geminiModels(env) {
+  const c = await env.BOATS.get('gmodels'); if (c) return JSON.parse(c);
+  let list = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-pro', 'gemini-2.0-flash'];
+  try {
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers: {'x-goog-api-key': env.GEMINI_API_KEY}});
+    const j = await r.json();
+    const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map(m => m.name.replace(/^models\//, '')).filter(n => /^gemini-[\d.]+-(flash|pro)(-latest)?$|^gemini-(flash|pro)-latest$/.test(n));
+    const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
+    names.sort((a, b) => ver(b) - ver(a) || (a.includes('flash') ? -1 : 1));
+    if (names.length) list = names.filter(n => n.includes('flash')).concat(names.filter(n => n.includes('pro')));
+  } catch (e) {}
+  await env.BOATS.put('gmodels', JSON.stringify(list), {expirationTtl: 86400});
+  return list;
 }

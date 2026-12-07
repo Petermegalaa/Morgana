@@ -18,7 +18,7 @@ export function cleanEntry(body, me) {
     cash: n(body.cash), insta: n(body.insta), captain: n(body.captain), sailor: n(body.sailor),
     expenses: (Array.isArray(body.expenses) ? body.expenses : []).slice(0, 20)
       .map(x => ({cat: CATS[x.cat] ? x.cat : 'other', amount: n(x.amount), note: String(x.note || '').slice(0, 60)})).filter(x => x.amount > 0),
-    amount: n(body.amount), note: String(body.note || '').slice(0, 300), img: body.img ? String(body.img).slice(0, 40) : null,
+    amount: n(body.amount), to: String(body.to || '').slice(0, 40), method: ['instapay', 'cash', 'bank'].includes(body.method) ? body.method : '', note: String(body.note || '').slice(0, 300), img: body.img ? String(body.img).slice(0, 40) : null,
   };
   if (type === 'handover') { e.cash = e.insta = e.captain = e.sailor = 0; e.expenses = []; }
   e.spent = e.captain + e.sailor + e.expenses.reduce((a, x) => a + x.amount, 0);
