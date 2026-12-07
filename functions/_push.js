@@ -1,0 +1,81 @@
+// Phone notifications for the captain app (Web Push, no payload: the service worker fetches the text from /api/captain/inbox).
+// VAPID keys are created once on the server and kept in KV — nobody handles them by hand.
+import {listBookings, addDays} from './_bk.js';
+import {cairo} from './_receipt.js';
+
+const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const enc = s => new TextEncoder().encode(s);
+
+export async function vapid(env) {
+  const raw = await env.BOATS.get('vapid');
+  if (raw) return JSON.parse(raw);
+  const k = await crypto.subtle.generateKey({name: 'ECDSA', namedCurve: 'P-256'}, true, ['sign', 'verify']);
+  const v = {priv: await crypto.subtle.exportKey('jwk', k.privateKey), pub: b64u(await crypto.subtle.exportKey('raw', k.publicKey))};
+  await env.BOATS.put('vapid', JSON.stringify(v));
+  return v;
+}
+
+async function jwt(v, aud) {
+  const key = await crypto.subtle.importKey('jwk', v.priv, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['sign']);
+  const h = b64u(enc(JSON.stringify({typ: 'JWT', alg: 'ES256'}))), p = b64u(enc(JSON.stringify({aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://www.morganayacht.com'})));
+  const sig = await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, key, enc(h + '.' + p));
+  return h + '.' + p + '.' + b64u(sig);
+}
+
+// send an empty push; returns the HTTP status (404/410 = subscription gone)
+export async function pushTo(env, sub) {
+  const v = await vapid(env), aud = new URL(sub.endpoint).origin;
+  try {
+    const r = await fetch(sub.endpoint, {method: 'POST', headers: {TTL: '86400', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${await jwt(v, aud)}, k=${v.pub}`}});
+    return r.status;
+  } catch (e) { return 0; }
+}
+
+// one record per person: {name, role, boats, subs:[{endpoint, keys}]}
+export async function subscribe(env, me, sub) {
+  if (!sub || !/^https:\/\//.test(sub.endpoint || '')) return false;
+  const key = 'psub:' + me.name, rec = JSON.parse(await env.BOATS.get(key) || 'null') || {name: me.name, subs: []};
+  rec.role = me.role; rec.boats = me.boats || null;
+  rec.subs = [{endpoint: sub.endpoint, keys: sub.keys || {}}].concat(rec.subs.filter(s => s.endpoint !== sub.endpoint)).slice(0, 5);
+  await env.BOATS.put(key, JSON.stringify(rec));
+  return true;
+}
+
+export async function inbox(env, name) { return JSON.parse(await env.BOATS.get('inbox:' + name) || '[]'); }
+
+async function deliver(env, rec, item) {
+  const box = [item].concat((await inbox(env, rec.name)).filter(x => x.tag !== item.tag)).slice(0, 20);
+  await env.BOATS.put('inbox:' + rec.name, JSON.stringify(box));
+  const keep = [];
+  for (const s of rec.subs) { const st = await pushTo(env, s); if (st !== 404 && st !== 410) keep.push(s); }
+  if (keep.length !== rec.subs.length) { rec.subs = keep; await env.BOATS.put('psub:' + rec.name, JSON.stringify(rec)); }
+}
+
+const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
+const BOAT = {morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette'};
+const hm = s => { const h = +s.slice(11, 13), m = s.slice(14, 16); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? 'ص' : 'م'); };
+
+// Bookings from today to 2 days ahead → one notification per booking per person (sent between 7am and 11pm Cairo time).
+export async function notifyDue(env, force = false) {
+  const now = cairo(Date.now()), today = now.slice(0, 10), hour = +now.slice(11, 13);
+  if (!force && (hour < 7 || hour >= 23)) return {quiet: true};
+  const subs = [];
+  let cursor;
+  do { const r = await env.BOATS.list({prefix: 'psub:', cursor}); for (const k of r.keys) { const v = await env.BOATS.get(k.name); if (v) subs.push(JSON.parse(v)); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  if (!subs.length) return {sent: 0, subs: 0};
+  const bks = (await listBookings(env, today, addDays(today, 2))).filter(b => b.status !== 'cancelled' && b.status !== 'pending');
+  let sent = 0;
+  for (const b of bks) for (const rec of subs) {
+    if (!rec.subs.length || (rec.role === 'captain' && !(rec.boats || ['morgana']).includes(b.boat))) continue;
+    const mark = `pn:${b.id}:${rec.name}`, sig = b.date + b.start + b.end;
+    if (await env.BOATS.get(mark) === sig) continue;
+    const old = await env.BOATS.get(mark);
+    const d = new Date(b.date + 'T12:00:00Z'), day = b.date === today ? 'النهارده' : b.date === addDays(today, 1) ? 'بكرة' : 'يوم ' + DAYS[d.getUTCDay()];
+    await deliver(env, rec, {t: Date.now(), tag: b.id,
+      title: (old ? '🔄 الرحلة اتغيّر ميعادها · ' : '⛵ عندك رحلة ') + day + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1),
+      body: `${BOAT[b.boat] || b.boat} · من ${hm(b.start)} لـ ${hm(b.end)} · ${b.name || ''}${b.guests ? ' · ' + b.guests + ' أفراد' : ''}`});
+    await env.BOATS.put(mark, sig, {expirationTtl: 20 * 86400});
+    sent++;
+  }
+  return {sent, subs: subs.length};
+}

@@ -2,6 +2,7 @@
 import {getCfg, listBookings} from './_bk.js';
 import {listLedger} from './_ledger.js';
 import {SITE} from './_lib.js';
+import {notifyDue} from './_push.js';
 
 async function hook(env) { const c = await getCfg(env); return c.sheet && c.sheet.url && c.sheet.secret ? c.sheet : null; }
 async function post(h, body, env) {
@@ -32,6 +33,7 @@ export const sheetBooking = b => ({id: b.id, date: b.date, start: b.start, end: 
   invoice: b.tok ? `${SITE}/invoice/${b.id}/${b.tok}` : ''});
 
 export async function syncBookings(env, bookings, deleted = []) {
+  try { await notifyDue(env); } catch (e) {}   // a new / moved booking within 2 days → tell the captain now
   const h = await hook(env); if (!h) return {skipped: true};
   return post(h, {kind: 'bookings', bookings: bookings.map(sheetBooking), deleted}, env);
 }
