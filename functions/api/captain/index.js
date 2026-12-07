@@ -31,7 +31,6 @@ export async function onRequestPost({request, env, waitUntil}) {
     waitUntil(syncLedger(env, null));
     return json({ok: true});
   }
-  if (body.type === 'handover' && me.role === 'captain') return json({error: 'staff_only'}, 403);
   const e = cleanEntry(body, me);
   if (!e.date) return json({error: 'date'}, 400);
   if (e.type === 'handover' && !e.amount) return json({error: 'amount'}, 400);

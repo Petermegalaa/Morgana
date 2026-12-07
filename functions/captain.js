@@ -68,9 +68,9 @@ function render(){var staff=D.me.role!='captain';
   var ds=Object.keys(groups).sort(),up=ds.filter(function(d){return d>=td}),past=ds.filter(function(d){return d<td}).reverse();
   if(!ds.length)h+='<div class="card mute">مفيش رحلات الأيام دي.</div>';
   up.concat(past).forEach(function(d){h+='<h2>'+(d==td?'النهارده · ':'')+dlab(d)+'</h2>';groups[d].forEach(function(t){h+=tripCard(t)})});
-  h+='<div class="btns" style="margin-top:6px"><button class="b w" id="noTrip">➖ مصروف من غير رحلة</button>'+(staff?'<button class="b w" id="hand">💵 استلمت فلوس من الريس</button>':'<span></span>')+'</div>';
+  h+='<div class="btns" style="margin-top:6px"><button class="b w" id="noTrip">➖ مصروف من غير رحلة</button><button class="b w" id="hand">💸 حوّلت فلوس (تقفيلة)</button></div>';
  } else {
-  h+='<div class="card led">'+(D.ledger.length?D.ledger.map(function(e){var lab=e.type=='handover'?'💵 اتسلّم لـ '+esc(e.by):e.type=='expense'?'➖ مصروف':'⛵ رحلة';
+  h+='<div class="card led">'+(D.ledger.length?D.ledger.map(function(e){var lab=e.type=='handover'?'💸 حوّل لـ '+esc(e.to||'Peter')+(e.method=='instapay'?' (انستاباي)':e.method=='cash'?' (كاش)':''):e.type=='expense'?'➖ مصروف':'⛵ رحلة';
    return '<div class="row" data-e="'+e.id+'"><div><b>'+lab+'</b> <span class="mute">'+dlab(e.date)+'</span><div class="mute">'+(e.type=='handover'?esc(e.note):(e.cash?'كاش '+fmt(e.cash)+' · ':'')+'صرف '+fmt(e.spent))+(e.img?' · 📷':'')+'</div></div><div style="text-align:left"><b class="'+(e.delta>=0?'pos':'neg')+'">'+(e.delta>=0?'+':'−')+fmt(Math.abs(e.delta))+'</b><div class="mute">'+(e.bal>=0?'معاه ':'ليه ')+fmt(Math.abs(e.bal))+'</div></div></div>'}).join(''):'<div class="mute">لسه مفيش حاجة متسجلة. العهدة بتبدأ من صفر.</div>')+'</div>';
  }
  h+='</main><button class="fab" id="snap">📷 صوّر الورقة</button><nav><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 العهدة</button></nav><div class="sheet" id="sh"></div>';
@@ -78,7 +78,7 @@ function render(){var staff=D.me.role!='captain';
  document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){TAB=b.dataset.tab;render()}});
  $('#snap').onclick=function(){PEND={type:'trip'};$('#cam').click()};
  var nt=$('#noTrip');if(nt)nt.onclick=function(){openForm({type:'expense',date:D.today})};
- var hd=$('#hand');if(hd)hd.onclick=handover;
+ var hd=$('#hand');if(hd)hd.onclick=function(){handover()};
  document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.close});PEND={type:'trip',booking:t};$('#cam').click()}});
  document.querySelectorAll('[data-manual]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.manual});openForm({type:'trip',booking:t})}});
  document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEntry(b.dataset.edit)}});
@@ -146,8 +146,17 @@ function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs'
 async function save(){var b=$('#fsave');b.disabled=true;b.innerHTML='<span class="spin"></span>';
  var body={type:F.type,id:F.entry?F.entry.id:undefined,date:$('#fd').value,bookingId:$('#fb')?$('#fb').value:null,cash:num('#fc'),insta:num('#fi'),captain:num('#fr'),sailor:num('#fs'),expenses:exs(),note:$('#fn').value,img:F.img||null};
  try{var j=await api('/api/captain',body);if(!j.ok)throw j;$('#sh').classList.remove('on');await load();toast('اتحفظ ✓')}catch(e){b.disabled=false;b.textContent='✓ حفظ';$('#ferr').innerHTML='<div class="alert">ما اتحفظش: '+esc((e&&e.error)||'جرّب تاني')+'</div>'}}
-function openEntry(id){var e=D.ledger.find(function(x){return x.id==id});if(!e)return;if(e.type=='handover'){if(D.me.role!='captain'&&confirm('تمسح التسليم ده ('+fmt(e.amount)+')؟'))api('/api/captain',{action:'delete',id:id}).then(load);return}openForm({type:e.type,entry:e})}
-async function handover(){var a=prompt('استلمت كام من الريس؟');if(!a)return;var n=parseInt(String(a).replace(/[^\d]/g,''))||0;if(!n)return;var note=prompt('ملاحظة (اختياري)')||'';await api('/api/captain',{type:'handover',date:D.today,amount:n,note:note});await load();toast('اتسجل ✓')}
+function openEntry(id){var e=D.ledger.find(function(x){return x.id==id});if(!e)return;if(e.type=='handover'){handover(e);return}openForm({type:e.type,entry:e})}
+function handover(e){var x=e||{};var sh=$('#sh');sh.innerHTML='<header><b>تحويل فلوس العهدة</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>'+
+ '<div class="card"><div class="mute">معاك دلوقتي '+(D.balance>=0?fmt(D.balance)+' ج':'— ليك عندنا '+fmt(-D.balance)+' ج')+'</div>'+
+ '<div class="f"><label>المبلغ اللي حوّلته</label><input id="hA" inputmode="numeric" value="'+(x.amount||(D.balance>0?D.balance:''))+'" style="font-size:1.3rem"></div>'+
+ '<div class="g2"><div class="f"><label>حوّلت لمين</label><input id="hT" value="'+esc(x.to||'Peter')+'"></div><div class="f"><label>إزاي</label><select id="hM"><option value="instapay">انستاباي</option><option value="cash">كاش</option><option value="bank">تحويل بنكي</option></select></div></div>'+
+ '<div class="f"><label>التاريخ</label><input type="date" id="hD" value="'+(x.date||D.today)+'"></div><div class="f"><label>ملاحظة</label><input id="hN" value="'+esc(x.note||'')+'"></div></div>'+
+ '<div id="ferr"></div><button class="b g" id="hS" style="padding:16px;font-size:1.1rem">✓ سجّل التحويل</button>'+(x.id&&D.me.role!='captain'?'<button class="b w" id="hDel" style="color:var(--bad)">مسح التحويل ده</button>':'')+'</main>';
+ sh.classList.add('on');if(x.method)$('#hM').value=x.method;$('#fx').onclick=function(){sh.classList.remove('on');sh.innerHTML=''};
+ $('#hS').onclick=async function(){var a=parseInt(String($('#hA').value).replace(/[^\d]/g,''))||0;if(!a){$('#ferr').innerHTML='<div class="alert">اكتب المبلغ</div>';return}
+  var j=await api('/api/captain',{type:'handover',id:x.id,date:$('#hD').value,amount:a,to:$('#hT').value,method:$('#hM').value,note:$('#hN').value});if(j.ok){sh.classList.remove('on');await load();toast('اتسجل ✓')}else $('#ferr').innerHTML='<div class="alert">'+esc(j.error)+'</div>'};
+ var dl=$('#hDel');if(dl)dl.onclick=async function(){if(!confirm('تمسح التحويل ده؟'))return;await api('/api/captain',{action:'delete',id:x.id});sh.classList.remove('on');load()}}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:20px;inset-inline:20px;z-index:50;background:#1f8a5b;color:#fff;padding:12px;border-radius:14px;text-align:center;font-weight:700';document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
 var DEFER=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();DEFER=e;var b=document.getElementById('inst');if(b)b.hidden=false});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/captain-sw.js',{scope:'/captain'}).catch(function(){});
