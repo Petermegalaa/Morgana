@@ -58,40 +58,60 @@ async function api(p,b,raw){var o={headers:{'x-key':K}};if(b!==undefined){o.meth
  var r=await fetch(p,o);if(r.status==401){localStorage.removeItem('mk');K='';login();throw 0}return r.json()}
 function login(){document.getElementById('app').innerHTML='<div class="login card"><b>Morgana · الريس</b><p class="mute">اكتب المفتاح اللي اتبعتلك (مرة واحدة بس على الموبايل ده).</p><div class="f"><input id="lk" dir="ltr" autocomplete="off"></div><button class="b p" id="lgo">دخول</button></div>';
  $('#lgo').onclick=function(){K=$('#lk').value.trim();localStorage.setItem('mk',K);load()}}
-async function load(){if(!K)return login();D=await api('/api/captain');render()}
+async function load(){if(!K)return login();D=await api('/api/captain');render();keepKey();if(PUSHOK&&Notification.permission=='granted')enablePush(true)}
+function keepKey(){try{caches.open('capk').then(function(c){c.put('/captain/_k',new Response(K))})}catch(e){}}
+var PUSHOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function pushBar(){if(!PUSHOK){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!STANDALONE?'<div class="card mute">🔔 عشان توصلك تنبيهات الرحلات على الآيفون، لازم تنزّل التطبيق الأول (فوق) وتفتحه من الشاشة الرئيسية.</div>':''}
+ if(Notification.permission=='granted')return '';if(Notification.permission=='denied')return '<div class="card mute">🔔 التنبيهات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← Morgana ← الإشعارات.</div>';
+ return '<div class="card" style="background:#fff8e6"><b>🔔 فعّل التنبيهات</b><span class="mute">عشان يجيلك إشعار أول ما يبقى عندك رحلة (قبلها بيومين).</span><button class="b p" id="pushOn">فعّل التنبيهات</button></div>'}
+function u8(b){var p='='.repeat((4-b.length%4)%4),s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+async function enablePush(quiet){try{if(!quiet){var p=await Notification.requestPermission();if(p!='granted'){render();return}}
+ var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
+ if(!sub){var k=await api('/api/captain/push');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.key)})}
+ keepKey();await api('/api/captain/push',{sub:sub.toJSON()});if(!quiet){render();toast('🔔 التنبيهات اشتغلت')}}catch(e){if(!quiet)toast('ما عرفتش أفعّل التنبيهات')}}
 function balHtml(){var b=D.balance;return '<div class="bal"><span>'+(b>=0?'معاك عهدة':'ليك عندنا')+'</span><b class="'+(b>=0?'':'neg')+'" style="color:#fff">'+fmt(Math.abs(b))+' ج</b></div>'}
-function render(){var staff=D.me.role!='captain';
+function entryRow(e){var lab=e.type=='handover'?'🔒 قفل الحساب · حوّل لـ '+esc(e.to||'Peter')+(e.method=='instapay'?' (انستاباي)':e.method=='cash'?' (كاش)':e.method=='bank'?' (بنكي)':''):e.type=='expense'?'➖ مصروف':'⛵ '+esc(e.bname||'رحلة');
+ return '<div class="row" data-e="'+e.id+'"><div><b>'+lab+'</b> <span class="mute">'+dlab(e.date)+'</span><div class="mute">'+(e.type=='handover'?esc(e.note):(e.cash?'كاش '+fmt(e.cash)+' · ':'')+'صرف '+fmt(e.spent))+(e.img?' · 📷':'')+(e.settled&&D.me.role!='captain'?' · 🔒':'')+'</div></div><div style="text-align:left"><b class="'+(e.delta>=0?'pos':'neg')+'">'+(e.delta>=0?'+':'−')+fmt(Math.abs(e.delta))+'</b>'+(e.bal!=null?'<div class="mute">'+(e.bal>=0?'معاه ':'ليه ')+fmt(Math.abs(e.bal))+'</div>':'')+'</div></div>'}
+function render(){var cap=D.me.role=='captain';
  var h='<header><div class="t"><span>Morgana · الريس</span><small>'+esc(D.me.name)+'</small></div>'+balHtml()+'</header><main>';
  if(TAB=='trips'){
-  h+=installBar();
-  var td=D.today,groups={};D.trips.forEach(function(t){var d=t.start.slice(0,10);(groups[d]=groups[d]||[]).push(t)});
-  var ds=Object.keys(groups).sort(),up=ds.filter(function(d){return d>=td}),past=ds.filter(function(d){return d<td}).reverse();
-  if(!ds.length)h+='<div class="card mute">مفيش رحلات الأيام دي.</div>';
-  up.concat(past).forEach(function(d){h+='<h2>'+(d==td?'النهارده · ':'')+dlab(d)+'</h2>';groups[d].forEach(function(t){h+=tripCard(t)})});
-  h+='<div class="btns" style="margin-top:6px"><button class="b w" id="noTrip">➖ مصروف من غير رحلة</button><button class="b w" id="hand">💸 حوّلت فلوس (تقفيلة)</button></div>';
+  h+=installBar()+pushBar();
+  var td=D.today,groups={},todo=D.trips.filter(function(t){return !t.closed});
+  todo.forEach(function(t){(groups[t.date]=groups[t.date]||[]).push(t)});
+  var ds=Object.keys(groups).sort(),past=ds.filter(function(d){return d<td}),up=ds.filter(function(d){return d>=td});
+  if(!ds.length)h+='<div class="card mute">مفيش رحلات جاية في اليومين الجايين. أول ما يتعمل حجز هيظهر هنا قبلها بيومين.</div>';
+  past.forEach(function(d){h+='<h2>⚠️ لسه ما اتقفلتش · '+dlab(d)+'</h2>';groups[d].forEach(function(t){h+=tripCard(t)})});
+  up.forEach(function(d){h+='<h2>'+(d==td?'النهارده · ':'')+dlab(d)+'</h2>';groups[d].forEach(function(t){h+=tripCard(t)})});
+  h+='<div class="btns" style="margin-top:6px;grid-template-columns:1fr"><button class="b w" id="noTrip">➖ مصروف من غير رحلة</button></div>';
+ } else if(TAB=='done'){
+  var o=D.open||[],cash=0,sp=0;o.forEach(function(e){cash+=e.cash||0;sp+=e.spent||0});
+  if(!o.length)h+='<div class="card mute">مفيش رحلات متقفلة مستنية قفل الحساب.</div>';
+  else{h+='<div class="card"><div class="row"><span>اتحصّل كاش</span><b>'+fmt(cash)+'</b></div><div class="row"><span>اتصرف</span><b>'+fmt(sp)+'</b></div><div class="row"><span><b>الصافي</b></span><b>'+fmt(cash-sp)+'</b></div><div class="mute">تقدر تعدّل أي رحلة هنا لحد ما تقفل الحساب.</div></div>';
+   h+='<div class="card led">'+o.map(function(e){var x=Object.assign({},e);delete x.bal;return entryRow(x)}).join('')+'</div>'}
+  h+='<button class="b p" id="hand" style="padding:16px;font-size:1.05rem">🔒 قفلت الحساب وحوّلت الفلوس</button>';
  } else {
-  h+='<div class="card led">'+(D.ledger.length?D.ledger.map(function(e){var lab=e.type=='handover'?'💸 حوّل لـ '+esc(e.to||'Peter')+(e.method=='instapay'?' (انستاباي)':e.method=='cash'?' (كاش)':''):e.type=='expense'?'➖ مصروف':'⛵ رحلة';
-   return '<div class="row" data-e="'+e.id+'"><div><b>'+lab+'</b> <span class="mute">'+dlab(e.date)+'</span><div class="mute">'+(e.type=='handover'?esc(e.note):(e.cash?'كاش '+fmt(e.cash)+' · ':'')+'صرف '+fmt(e.spent))+(e.img?' · 📷':'')+'</div></div><div style="text-align:left"><b class="'+(e.delta>=0?'pos':'neg')+'">'+(e.delta>=0?'+':'−')+fmt(Math.abs(e.delta))+'</b><div class="mute">'+(e.bal>=0?'معاه ':'ليه ')+fmt(Math.abs(e.bal))+'</div></div></div>'}).join(''):'<div class="mute">لسه مفيش حاجة متسجلة. العهدة بتبدأ من صفر.</div>')+'</div>';
+  h+='<div class="card led">'+(D.ledger.length?D.ledger.map(entryRow).join(''):'<div class="mute">'+(cap?'لسه ما قفلتش حساب قبل كده.':'لسه مفيش حاجة متسجلة. العهدة بتبدأ من صفر.')+'</div>')+'</div>';
  }
- h+='</main><button class="fab" id="snap">📷 صوّر الورقة</button><nav><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 العهدة</button></nav><div class="sheet" id="sh"></div>';
+ var nOpen=(D.open||[]).length;
+ h+='</main>'+(TAB=='trips'?'<button class="fab" id="snap">📷 صوّر الورقة</button>':'')+'<nav style="grid-template-columns:1fr 1fr 1fr"><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="done" class="'+(TAB=='done'?'on':'')+'">✓ اتقفلت'+(nOpen?' ('+nOpen+')':'')+'</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 '+(cap?'الحسابات اللي اتقفلت':'العهدة')+'</button></nav><div class="sheet" id="sh"></div>';
  document.getElementById('app').innerHTML=h;
  document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){TAB=b.dataset.tab;render()}});
- $('#snap').onclick=function(){PEND={type:'trip'};$('#cam').click()};
+ var sn=$('#snap');if(sn)sn.onclick=function(){PEND={type:'trip'};$('#cam').click()};
  var nt=$('#noTrip');if(nt)nt.onclick=function(){openForm({type:'expense',date:D.today})};
  var hd=$('#hand');if(hd)hd.onclick=function(){handover()};
+ var pb=$('#pushOn');if(pb)pb.onclick=enablePush;
  document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.close});PEND={type:'trip',booking:t};$('#cam').click()}});
  document.querySelectorAll('[data-manual]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.manual});openForm({type:'trip',booking:t})}});
- document.querySelectorAll('[data-edit]').forEach(function(b){b.onclick=function(){openEntry(b.dataset.edit)}});
  document.querySelectorAll('[data-e]').forEach(function(r){r.onclick=function(){openEntry(r.dataset.e)}});
 }
 function tripCard(t){var ex=t.extras||{},XN={rod:'سنانير',bait:'أطباق طعم',snorkel:'نضارات',meal_sea:'وجبة بحري',meal_fish:'وجبة سمك'};
  var chips=Object.keys(ex).filter(function(k){return ex[k]>0}).map(function(k){return '<span class="chip">'+ex[k]+' '+XN[k]+'</span>'}).join('');
  var tel=String(t.phone||'').replace(/\D/g,'');
- return '<div class="card"><div class="row"><b>'+esc(BOAT[t.boat]||t.boat)+' · '+hm(t.start)+' – '+hm(t.end)+'</b>'+(t.closed?'<span class="badge ok">✓ اتقفلت</span>':'<span class="badge due">مستني التقفيل</span>')+'</div>'+
+ return '<div class="card"><div class="row"><b>'+esc(BOAT[t.boat]||t.boat)+' · '+hm(t.start)+' – '+hm(t.end)+'</b>'+'<span class="badge due">'+(t.date<D.today?'مستني التقفيل':'جاية')+'</span>'+'</div>'+
  '<div class="row"><span>'+esc(t.name)+(t.guests?' · '+t.guests+' أفراد':'')+(t.kind=='fishing'?' · صيد':'')+'</span></div>'+(chips?'<div>'+chips+'</div>':'')+(t.note?'<div class="mute">'+esc(t.note)+'</div>':'')+
  '<div class="row"><span class="mute">يتحصّل على المركب</span><span class="big">'+fmt(t.rest)+' ج</span></div>'+
- '<div class="btns three"><a class="b w" href="tel:+'+tel+'">📞 اتصال</a><a class="b w" href="https://wa.me/'+tel+'" target="_blank">واتساب</a>'+(t.closed?'<button class="b w" data-edit="'+t.closed+'">✏️ تعديل</button>':'<button class="b w" data-manual="'+t.id+'">✍️ يدوي</button>')+'</div>'+
- (t.closed?'':'<button class="b p" data-close="'+t.id+'">📷 صوّر ورقة الرحلة وقفّلها</button>')+'</div>'}
+ '<div class="btns three"><a class="b w" href="tel:+'+tel+'">📞 اتصال</a><a class="b w" href="https://wa.me/'+tel+'" target="_blank">واتساب</a>'+'<button class="b w" data-manual="'+t.id+'">✍️ يدوي</button>'+'</div>'+
+ '<button class="b p" data-close="'+t.id+'">📷 صوّر ورقة الرحلة وقفّلها</button>'+'</div>'}
 var PEND=null;
 $('#cam').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var p=PEND||{type:'trip'};
  openForm(Object.assign({},p,{loading:true,preview:URL.createObjectURL(f)}));
@@ -145,17 +165,19 @@ function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs'
  $('#ferr').innerHTML=w?'<div class="alert">'+w+'</div>':''}
 async function save(){var b=$('#fsave');b.disabled=true;b.innerHTML='<span class="spin"></span>';
  var body={type:F.type,id:F.entry?F.entry.id:undefined,date:$('#fd').value,bookingId:$('#fb')?$('#fb').value:null,cash:num('#fc'),insta:num('#fi'),captain:num('#fr'),sailor:num('#fs'),expenses:exs(),note:$('#fn').value,img:F.img||null};
- try{var j=await api('/api/captain',body);if(!j.ok)throw j;$('#sh').classList.remove('on');await load();toast('اتحفظ ✓')}catch(e){b.disabled=false;b.textContent='✓ حفظ';$('#ferr').innerHTML='<div class="alert">ما اتحفظش: '+esc((e&&e.error)||'جرّب تاني')+'</div>'}}
-function openEntry(id){var e=D.ledger.find(function(x){return x.id==id});if(!e)return;if(e.type=='handover'){handover(e);return}openForm({type:e.type,entry:e})}
-function handover(e){var x=e||{};var sh=$('#sh');sh.innerHTML='<header><b>تحويل فلوس العهدة</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>'+
- '<div class="card"><div class="mute">معاك دلوقتي '+(D.balance>=0?fmt(D.balance)+' ج':'— ليك عندنا '+fmt(-D.balance)+' ج')+'</div>'+
+ try{var j=await api('/api/captain',body);if(!j.ok)throw j;$('#sh').classList.remove('on');if(F.type=='trip'||F.type=='expense')TAB='done';await load();toast('اتحفظ ✓ — هتلاقيها في «اتقفلت»')}catch(e){b.disabled=false;b.textContent='✓ حفظ';$('#ferr').innerHTML='<div class="alert">ما اتحفظش: '+esc(e&&e.error=='settled'?'الحساب ده اتقفل خلاص':(e&&e.error)||'جرّب تاني')+'</div>'}}
+function openEntry(id){var e=(D.open||[]).concat(D.ledger).find(function(x){return x.id==id});if(!e)return;var cap=D.me.role=='captain';
+ if(cap&&(e.settled||e.type=='handover')){toast('الحساب ده اتقفل — لو فيه غلط كلّم Peter');return}
+ if(e.type=='handover'){handover(e);return}openForm({type:e.type,entry:e})}
+function handover(e){var x=e||{};var sh=$('#sh');var o=D.open||[],nT=o.filter(function(e){return e.type=='trip'}).length,nE=o.length-nT;sh.innerHTML='<header><b>'+(x.id?'تعديل قفل الحساب':'قفل الحساب')+'</b><button class="b" id="fx" style="background:rgba(255,255,255,.15);color:#fff;padding:8px 14px">✕</button></header><main>'+
+ (x.id?'':'<div class="alert" style="background:#e9f3f5;border-color:#bcd7dd;color:var(--ink)">هتقفل <b>'+nT+'</b> رحلة'+(nE?' و<b>'+nE+'</b> مصروف':'')+'. بعد ما تدوس قفل، هيتشالوا من عندك و<b>مش هتقدر تعدّل فيهم</b>.</div>')+'<div class="card"><div class="mute">معاك دلوقتي '+(D.balance>=0?fmt(D.balance)+' ج':'— ليك عندنا '+fmt(-D.balance)+' ج')+'</div>'+
  '<div class="f"><label>المبلغ اللي حوّلته</label><input id="hA" inputmode="numeric" value="'+(x.amount||(D.balance>0?D.balance:''))+'" style="font-size:1.3rem"></div>'+
  '<div class="g2"><div class="f"><label>حوّلت لمين</label><input id="hT" value="'+esc(x.to||'Peter')+'"></div><div class="f"><label>إزاي</label><select id="hM"><option value="instapay">انستاباي</option><option value="cash">كاش</option><option value="bank">تحويل بنكي</option></select></div></div>'+
  '<div class="f"><label>التاريخ</label><input type="date" id="hD" value="'+(x.date||D.today)+'"></div><div class="f"><label>ملاحظة</label><input id="hN" value="'+esc(x.note||'')+'"></div></div>'+
- '<div id="ferr"></div><button class="b g" id="hS" style="padding:16px;font-size:1.1rem">✓ سجّل التحويل</button>'+(x.id&&D.me.role!='captain'?'<button class="b w" id="hDel" style="color:var(--bad)">مسح التحويل ده</button>':'')+'</main>';
+ '<div id="ferr"></div><button class="b g" id="hS" style="padding:16px;font-size:1.1rem">🔒 '+(x.id?'حفظ':'قفل الحساب')+'</button>'+(x.id&&D.me.role!='captain'?'<button class="b w" id="hDel" style="color:var(--bad)">مسح التحويل ده</button>':'')+'</main>';
  sh.classList.add('on');if(x.method)$('#hM').value=x.method;$('#fx').onclick=function(){sh.classList.remove('on');sh.innerHTML=''};
- $('#hS').onclick=async function(){var a=parseInt(String($('#hA').value).replace(/[^\d]/g,''))||0;if(!a){$('#ferr').innerHTML='<div class="alert">اكتب المبلغ</div>';return}
-  var j=await api('/api/captain',{type:'handover',id:x.id,date:$('#hD').value,amount:a,to:$('#hT').value,method:$('#hM').value,note:$('#hN').value});if(j.ok){sh.classList.remove('on');await load();toast('اتسجل ✓')}else $('#ferr').innerHTML='<div class="alert">'+esc(j.error)+'</div>'};
+ $('#hS').onclick=async function(){var a=parseInt(String($('#hA').value).replace(/[^\d]/g,''))||0;if(!a){$('#ferr').innerHTML='<div class="alert">اكتب المبلغ</div>';return}if(!x.id&&!confirm('تقفل الحساب وتحوّل '+a.toLocaleString('en-US')+' ج؟ مش هتقدر تعدّل الرحلات بعدها.'))return;
+  var j=await api('/api/captain',{type:'handover',id:x.id,date:$('#hD').value,amount:a,to:$('#hT').value,method:$('#hM').value,note:$('#hN').value});if(j.ok){sh.classList.remove('on');TAB='trips';await load();toast('🔒 الحساب اتقفل ✓')}else $('#ferr').innerHTML='<div class="alert">'+esc(j.error)+'</div>'};
  var dl=$('#hDel');if(dl)dl.onclick=async function(){if(!confirm('تمسح التحويل ده؟'))return;await api('/api/captain',{action:'delete',id:x.id});sh.classList.remove('on');load()}}
 function toast(t){var d=document.createElement('div');d.textContent=t;d.style.cssText='position:fixed;top:20px;inset-inline:20px;z-index:50;background:#1f8a5b;color:#fff;padding:12px;border-radius:14px;text-align:center;font-weight:700';document.body.appendChild(d);setTimeout(function(){d.remove()},1800)}
 var DEFER=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();DEFER=e;var b=document.getElementById('inst');if(b)b.hidden=false});
