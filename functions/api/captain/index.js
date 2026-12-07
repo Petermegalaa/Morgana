@@ -48,6 +48,13 @@ export async function onRequestPost({request, env, waitUntil}) {
     await env.BOATS.put('sheetdirty', '1'); waitUntil(syncLedger(env, null));
     return json({ok: true});
   }
+  if (body.action === 'settle') {   // staff: settle everything still open with an existing handover
+    if (me.role === 'captain') return json({error: 'staff_only'}, 403);
+    const led = await listLedger(env); const h = led.list.find(x => x.id === body.id && x.type === 'handover');
+    if (!h) return json({error: 'not_found'}, 404);
+    let n = 0; for (const x of led.list) if (x.type !== 'handover' && !x.settled && x.t <= h.t) { const {bal, ...rest} = x; rest.settled = h.id; await env.BOATS.put(`lg:${x.date}:${x.id}`, JSON.stringify(rest)); n++; }
+    return json({ok: true, settled: n});
+  }
   const e = cleanEntry(body, me);
   if (!e.date) return json({error: 'date'}, 400);
   if (e.type === 'handover' && !e.amount) return json({error: 'amount'}, 400);
