@@ -1,5 +1,5 @@
 name: Captain trip notifications
-# Every hour: the website sends the captain a phone notification for trips in the next 2 days (once per trip, 7am–11pm Cairo).
+# Every hour: the website sends the captain a phone notification for trips in the next 2 days (once per trip, any hour).
 on:
   schedule:
     - cron: '7 * * * *'
