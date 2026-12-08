@@ -126,10 +126,11 @@ async function geminiModels(env) {
     const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', {headers: {'x-goog-api-key': env.GEMINI_API_KEY}});
     const j = await r.json();
     const names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-      .map(m => m.name.replace(/^models\//, '')).filter(n => /^gemini-[\d.]+-(flash|pro)(-latest)?$|^gemini-(flash|pro)-latest$/.test(n));
+      .map(m => m.name.replace(/^models\//, '')).filter(n => /^gemini-[\d.]+-(flash|flash-lite|pro)(-latest)?$|^gemini-(flash|flash-lite|pro)-latest$/.test(n));
     const ver = n => parseFloat((n.match(/gemini-([\d.]+)/) || [0, 0])[1]);
     names.sort((a, b) => ver(b) - ver(a) || (a.includes('flash') ? -1 : 1));
-    if (names.length) list = names.filter(n => n.includes('flash')).concat(names.filter(n => n.includes('pro')));
+    // flash first (best reader), then flash-lite (much bigger free daily quota) as backup, then pro
+    if (names.length) list = names.filter(n => n.includes('flash') && !n.includes('lite')).concat(names.filter(n => n.includes('lite')), names.filter(n => n.includes('pro')));
   } catch (e) {}
   await env.BOATS.put('gmodels', JSON.stringify(list), {expirationTtl: 86400});
   return list;
