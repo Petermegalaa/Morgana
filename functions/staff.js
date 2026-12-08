@@ -63,6 +63,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div class="g2"><label>اسم العميل<input name="name" required></label><label>موبايل العميل<input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label></div>
 <div class="g2"><label>موبايل تاني (اختياري)<input name="phone2" inputmode="tel"></label><label>الريس<select name="captain" id="fcap"><option value="">—</option></select></label></div>
 <div class="g3"><label>السعر الإجمالي<input name="total" id="ftotal" inputmode="numeric" required></label><label>العربون المدفوع<input name="paid" id="fpaid" inputmode="numeric"></label><label>لغة الرسالة<select name="lang"><option value="both">عربي + English</option><option value="ar">عربي</option><option value="en">English</option></select></label></div>
+<label id="fpendL" style="font-size:.9rem"><span><input type="checkbox" name="pending" id="fpend"> العميل لسه ما دفعش العربون — هبعتله لينك يدفع بالكارت (المبلغ = خانة العربون)</span></label>
 <p class="hint" id="fhint"></p>
 <div class="g2"><label>الحجز جه منين<select name="source"><option>واتساب</option><option>الموقع</option><option>فيسبوك</option><option>انستجرام</option><option>تليفون</option><option>تاني</option></select></label><label>ملاحظات<input name="note"></label></div>
 <p class="err" id="ferr"></p>
@@ -70,7 +71,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 </form></dialog>
 
 <dialog id="dView"><div class="dlg"><h2 id="vt"></h2><div id="vinfo" class="hint"></div>
-<div class="pend" id="vpend" hidden><b>حجز من الموقع مستني تأكيد العربون</b><span id="vpinfo"></span><span id="vver" style="white-space:pre-line"></span><div id="vrcs" style="display:flex;gap:8px;flex-wrap:wrap"></div><div class="g2"><input id="vpaid" inputmode="numeric" placeholder="المبلغ اللي وصل"><button class="pri" type="button" id="vconf">تأكيد استلام العربون</button></div></div>
+<div class="pend" id="vpend" hidden><b>حجز مستني العربون</b><div class="g2"><button type="button" class="dark" id="vpay">💳 انسخ لينك الدفع بالكارت</button><a class="btn" id="vpayw" target="_blank" style="text-align:center;background:#25D366;color:#fff;border-radius:10px;padding:10px;text-decoration:none">ابعته للعميل واتساب</a></div><span id="vpinfo"></span><span id="vver" style="white-space:pre-line"></span><div id="vrcs" style="display:flex;gap:8px;flex-wrap:wrap"></div><div class="g2"><input id="vpaid" inputmode="numeric" placeholder="المبلغ اللي وصل"><button class="pri" type="button" id="vconf">تأكيد استلام العربون</button></div></div>
 <div class="ifw"><iframe id="vinv" title="الفاتورة"></iframe></div>
 <div class="acts"><a id="wC" target="_blank"><button class="pri" type="button">1. ابعت الفاتورة للعميل</button></a><a id="wG" target="_blank"><button class="dark" type="button">2. ابعت لجروب ح مرجانه</button></a><a id="wK" target="_blank"><button type="button">ابعت للريس</button></a><a id="vopen" target="_blank"><button type="button">افتح الفاتورة (PDF / صورة)</button></a><button id="cp" type="button">نسخ اللينك</button></div><pre class="msg" id="vmsg" hidden></pre>
 
@@ -153,7 +154,7 @@ function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p
 let autoPrice=true;
 const XK=['rod','bait','snorkel','meal_sea','meal_fish'];
 function xUnit(k,date){const s=season(date||'2026-01-01')=='summer';return {rod:s?200:100,bait:s?200:150,snorkel:100,meal_sea:800,meal_fish:350}[k]}
-function formData(){const fd=Object.fromEntries(new FormData(F));const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
+function formData(){const fd=Object.fromEntries(new FormData(F));if(fd.pending){fd.pending=true;fd.deposit=fd.paid}else delete fd.pending;const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
  const extras={};XK.forEach(k=>{const n=Math.max(0,parseInt(fd['x_'+k])||0);delete fd['x_'+k];if(n)extras[k]=n});
  return {...fd,extras,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
 function xSum(b){return XK.reduce((a,k)=>a+(b.extras[k]||0)*xUnit(k,b.date),0)}
@@ -165,6 +166,7 @@ $('#ftotal').addEventListener('input',()=>{autoPrice=false;$('#fpaid').value=Mat
 function openEdit(b,date){editing=b;fillSelects();F.reset();$('#ferr').textContent='';$('#ft').textContent=b?'تعديل الحجز':'حجز جديد';autoPrice=!b;
  if(b){for(const k of['boat','trip','kind','guests','name','captain','total','paid','lang','source','note','commission'])if(F[k])F[k].value=b[k]||(k=='commission'?'':b[k]??'');F.phone.value=loc(b.phone);F.phone2.value=loc(b.phone2);XK.forEach(k=>F['x_'+k].value=(b.extras&&b.extras[k])||'');$('#fhol').checked=!!b.holiday;F.date.value=b.date;$('#ft1').value=b.start.slice(11);$('#ft2').value=b.end.slice(11);reprice()}
  else{F.boat.value=BOAT;F.date.value=date;F.trip.value='day';applyPreset()}
+ $('#fpendL').hidden=!!b;
  xLabels();dView.close();dEdit.showModal()}
 F.addEventListener('submit',async e=>{if(e.submitter&&e.submitter.value=='cancel')return;e.preventDefault();await save(false)});
 async function save(force){const b=formData();$('#ferr').textContent='';$('#fsave').disabled=true;
@@ -340,13 +342,15 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
  $('#wC').href=wa(b.phone,custMsg(b));$('#wG').href=wa('',conf(b)+'\n\n'+u);
  $('#wK').hidden=!cap||!cap.phone;if(cap)$('#wK').href=wa(cap.phone,conf(b));
  $('#vcx').textContent=b.status=='cancelled'?'رجّع الحجز':'إلغاء الحجز';$('#vdel').hidden=!ME.admin;$('#verr').textContent='';
- const pe=b.status=='pending';$('#vpend').hidden=!pe;$('#vrcs').innerHTML='';
+ const pe=b.status=='pending';$('#vpend').hidden=!pe;if(pe){const dep=(b.deposit||Math.ceil(b.total/2))-(b.paid||0);$('#vpayw').href=wa(b.phone,(b.lang=='en'?'Hello '+b.name+', to confirm your Morgana booking please pay the deposit ('+fmt(dep)+' EGP) by card here:\n':'أهلا '+b.name+'، لتأكيد حجزك مع Morgana ادفع العربون ('+fmt(dep)+' ج) بالكارت من هنا:\n')+payUrl(b))}$('#vrcs').innerHTML='';
  if(pe){$('#vpaid').value=b.deposit||Math.ceil(b.total/2);$('#vpinfo').textContent='الإجمالي '+fmt(b.total)+' · العربون المطلوب '+fmt(b.deposit||Math.ceil(b.total/2))+(b.receipt?' · العميل رفع صورة التحويل':' · لسه ما رفعش صورة التحويل');
   $('#vver').textContent=b.verify?(b.verify.ok?'':'الفحص الأوتوماتيك لصورة التحويل ما عدّاش:\n• '+b.verify.reasons.join('\n• ')):'';
   if(b.receipt){const cnt=(b.payments||[]).length+1;for(let i=0;i<cnt;i++)fetch('/api/receipt/'+b.id+'?n='+i,{headers:{'x-key':KEY}}).then(r=>r.ok?r.blob():null).then(x=>{if(x){const im=new Image();im.src=URL.createObjectURL(x);im.style.maxHeight='300px';im.style.borderRadius='8px';$('#vrcs').append(im)}})}
   if(b.payments&&b.payments.length)$('#vpinfo').textContent+=' · التحويلات: '+b.payments.map(p=>fmt(p.amount)+' (Ref '+p.ref+')').join(' + ')+' = '+fmt(b.paid);}
  dView.showModal()}
 $('#vconf').onclick=async()=>{const j=await api('/api/bookings/'+viewing.id,{action:'confirm',paid:$('#vpaid').value});if(j.error){$('#verr').textContent=j.error=='paid'?'اكتب المبلغ صح':j.error=='clash'?'اليوم محجوز لحد تاني':j.error;return}await load();openView(viewing.id)}
+function payUrl(b){return location.origin+'/api/pay/kashier?id='+b.id+'&tok='+b.tok+'&lang='+(b.lang=='en'?'en':'ar')}
+$('#vpay').onclick=()=>navigator.clipboard.writeText(payUrl(viewing)).then(()=>{$('#vpay').textContent='اتنسخ ✓';setTimeout(()=>$('#vpay').textContent='💳 انسخ لينك الدفع بالكارت',1500)});
 $('#cp').onclick=()=>navigator.clipboard.writeText(invUrl(viewing)).then(()=>{$('#cp').textContent='اتنسخ ✓';setTimeout(()=>$('#cp').textContent='نسخ اللينك',1500)});
 $('#ved').onclick=()=>openEdit(viewing);
 $('#vcx').onclick=async()=>{const a=viewing.status=='cancelled'?'restore':'cancel';if(a=='cancel'&&!confirm('تلغي الحجز ده؟'))return;const refund=a=='cancel'&&viewing.paid>0&&confirm('هترجّع العربون للعميل؟\nOK = أيوه هيترجع · Cancel = لأ مش راجع');const j=await api('/api/bookings/'+viewing.id,{action:a,refund});if(j.error){$('#verr').textContent=j.error=='clash'?'المركب اتحجز في نفس الوقت':j.error;return}dView.close();load()};

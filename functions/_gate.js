@@ -3,7 +3,9 @@
 // While hidden, staff can still open /book with ?k=<staff key> once (a cookie keeps it for 30 days).
 import {who} from './_bk.js';
 
-const BOOK = [/^\/(en\/)?book\/?$/, /^\/api\/book(\/|$)/, /^\/api\/pay\/kashier\/?$/];
+// (the card-payment link /api/pay/kashier?id=&tok= stays open: it only works for an existing booking with its secret token,
+//  so staff can send customers a payment link before online booking is public)
+const BOOK = [/^\/(en\/)?book\/?$/, /^\/api\/book(\/|$)/];
 const MARKET = [/^\/sell-your-boat/, /^\/boats-for-sale\/[^/]+/, /^\/sitemap-boats\.xml$/, /^\/api\/boats(\/|$)/];
 
 export const bookingOpen = env => env.BOOKING_PUBLIC === '1';
