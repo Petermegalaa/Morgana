@@ -106,7 +106,13 @@ async function gemini(env, bytes, force) {
         }
         const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
         if (good !== model) await env.BOATS.put('gok', model);
-        return {model, read: flag(JSON.parse(txt)), ms: Date.now() - t, log};
+        const read = flag(JSON.parse(txt));
+        // Flash-Lite (used when Flash is busy) misreads hard papers: every main box goes yellow so the captain checks it
+        if (model.includes('lite')) { for (const k of ['date', 'trip', 'captain', 'sailor', 'trip_expenses']) if (!read.unclear.includes(k)) read.unclear.push(k); read.expenses.forEach(x => x.unsure = true); read.lite = true; }
+        // a date that isn't within the last month is surely misread
+        const dd = Date.parse(String(read.date || '').replace(/\//g, '-'));
+        if (!(dd > Date.now() - 40 * 864e5 && dd < Date.now() + 2 * 864e5) && !read.unclear.includes('date')) read.unclear.push('date');
+        return {model, read, ms: Date.now() - t, log};
       } catch (e) { log.push(`${model} ${String(e).slice(0, 80)} ${Date.now() - t}ms`); await env.BOATS.put('gskip:' + model, '1', {expirationTtl: 120}); break; }
     }
   }
