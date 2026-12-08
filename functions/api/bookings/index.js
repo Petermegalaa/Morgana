@@ -49,6 +49,8 @@ export async function onRequestPost({request, env, waitUntil}) {
   const body = await request.json().catch(() => ({}));
   const {b, bad} = await shape(env, body, {id: rid(10), tok: rid(14), created: Date.now(), by: me.name, status: 'confirmed'});
   if (bad.length) return json({error: 'invalid', fields: bad}, 400);
+  // staff booking waiting for the deposit, paid by card through a payment link
+  if (body.pending && !body.cancelled) { b.status = 'pending'; b.deposit = Math.max(1, num(body.deposit) || Math.ceil(b.total / 2)); b.paid = 0; }
   if (body.cancelled) { b.status = 'cancelled'; b.refund = body.refund ? 'deposit' : 'none'; b.log = [{t: Date.now(), by: me.name, a: 'cancel'}]; }
   const c = b.status === 'cancelled' ? null : await clash(env, b);
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
