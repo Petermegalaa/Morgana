@@ -106,6 +106,7 @@ function drBooking(ss, b) {
   sh.getRange(r, 2, 1, 3).setValues([[mon(b.date), d(b.date), wd(b.date)]]);
   sh.getRange(r, 6).setValue(price);
   if (!closed) sh.getRange(r, 8).setValue(b.paid || 0);
+  sh.getRange(r, 12).setValue(b.commission || '');   // L: external commission we pay on this booking
   if (!closed) sh.getRange(r, 23).setValue([b.name, b.boat !== 'morgana' ? b.boat : '', b.status === 'cancelled' ? 'ملغي – العربون مرجعش' : ''].filter(Boolean).join(' · '));
 }
 function dailyRental(ss, list, bookings, props) {
@@ -125,7 +126,7 @@ function dailyRental(ss, list, bookings, props) {
     const sums = {}; (e.expenses || []).forEach(x => { const c = CAT[x.cat] || 'Accessories'; sums[c] = (sums[c] || 0) + x.amount; });
     const notes = (e.expenses || []).map(x => x.amount + ' ' + (x.note && x.note !== LAB[x.cat] ? x.note : LAB[x.cat])).join(' + ');
     sh.getRange(r, 2, 1, 3).setValues([[mon(e.date), d(e.date), wd(e.date)]]);
-    if (!e.bookingId) sh.getRange(r, 6).setValue(0);
+    if (!e.bookingId) sh.getRange(r, 6).setValue(e.income || 0);
     else sh.getRange(r, 6).setValue(b.total || 0);
     sh.getRange(r, 7, 1, 3).setValues([[e.cash || 0, (b.paid || 0) + (e.insta || 0), props.getProperty('img:' + e.img) || '']]);
     sh.getRange(r, 15, 1, 8).setValues([[e.captain || '', e.sailor || '', sums['Fuel-Oil'] || '', sums['Special Requests'] || '', sums['License Renewal'] || '', sums['Tips'] || '', sums['Maintenance'] || '', sums['Accessories'] || '']]);

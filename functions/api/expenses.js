@@ -26,7 +26,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   for (const x of (Array.isArray(body.items) ? body.items : []).slice(0, 30)) {
     const e = {id: rid(10), t: Date.now(), by: me.name,
       date: /^\d{4}-\d{2}-\d{2}$/.test(x.date) ? x.date : null, amount: Math.round(Number(x.amount) || 0),
-      cat: CATS[x.cat] ? x.cat : 'other', label: String(x.label || '').slice(0, 80), note: String(x.note || '').slice(0, 200), src: String(x.src || '').slice(0, 200)};
+      cat: x.cat === 'income' ? 'income' : CATS[x.cat] ? x.cat : 'other', label: String(x.label || '').slice(0, 80), note: String(x.note || '').slice(0, 200), src: String(x.src || '').slice(0, 200)};
     if (!e.date || !(e.amount > 0)) continue;
     // the same message pasted twice is saved once
     if (e.src && have.concat(saved).some(y => y.src === e.src && y.date === e.date)) continue;
