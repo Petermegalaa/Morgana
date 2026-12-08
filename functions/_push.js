@@ -55,10 +55,9 @@ const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', '�
 const BOAT = {morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette'};
 const hm = s => { const h = +s.slice(11, 13), m = s.slice(14, 16); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? 'ص' : 'م'); };
 
-// Bookings from today to 2 days ahead → one notification per booking per person (sent between 7am and 11pm Cairo time).
+// Bookings from today to 2 days ahead → one notification per booking per person, sent right away at any hour.
 export async function notifyDue(env, force = false) {
-  const now = cairo(Date.now()), today = now.slice(0, 10), hour = +now.slice(11, 13);
-  if (!force && (hour < 7 || hour >= 23)) return {quiet: true};
+  const today = cairo(Date.now()).slice(0, 10);
   const subs = [];
   let cursor;
   do { const r = await env.BOATS.list({prefix: 'psub:', cursor}); for (const k of r.keys) { const v = await env.BOATS.get(k.name); if (v) subs.push(JSON.parse(v)); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
