@@ -27,7 +27,7 @@ export async function onRequestPost({request, env}) {
     if (!name || cfg.staff.some(s => s.name === name)) return json({error: 'name'}, 400);
     const key = rid(12) + '-' + rid(12);
     const boats = (Array.isArray(body.boats) && body.boats.length ? body.boats : ['morgana']).map(String);
-    cfg.staff.push({name, keyHash: await sha256(key), role: 'captain', boats});
+    cfg.staff.push({name, keyHash: await sha256(key), role: 'captain', boats, link: key});   // link kept so the owner can copy it again
     extra = {key};
   } else if (body.action === 'sheet_setup') {
     cfg.sheet = cfg.sheet || {};
@@ -46,6 +46,16 @@ export async function onRequestPost({request, env}) {
     const all = await listBookings(env, '2020-01-01', '2099-12-31');
     const a = await syncBookings(env, all), b = await syncLedger(env, null);
     return json({ok: true, bookings: all.length, res: [a, b]});
+  } else if (body.action === 'staff_info') {
+    return json({ok: true, staff: cfg.staff.map(s => ({name: s.name, role: s.role || (s.admin ? 'admin' : 'staff'), boats: s.boats || null, link: s.role === 'captain' && s.link ? s.link : null}))});
+  } else if (body.action === 'captain_boats') {
+    const s = cfg.staff.find(x => x.name === body.name && x.role === 'captain'); if (!s) return json({error: 'name'}, 400);
+    const ids = cfg.boats.map(b => b.id), boats = (Array.isArray(body.boats) ? body.boats : []).map(String).filter(b => ids.includes(b));
+    if (!boats.length) return json({error: 'boats'}, 400);
+    s.boats = boats;
+  } else if (body.action === 'captain_newlink') {   // new link for a captain (the old one stops working)
+    const s = cfg.staff.find(x => x.name === body.name && x.role === 'captain'); if (!s) return json({error: 'name'}, 400);
+    const key = rid(12) + '-' + rid(12); s.keyHash = await sha256(key); s.link = key; extra = {key};
   } else if (body.action === 'remove_staff') {
     cfg.staff = cfg.staff.filter(s => s.name !== body.name);
   } else if (body.action === 'boats') {

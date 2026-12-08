@@ -1,6 +1,6 @@
 // Phone notifications for the captain app (Web Push, no payload: the service worker fetches the text from /api/captain/inbox).
 // VAPID keys are created once on the server and kept in KV — nobody handles them by hand.
-import {listBookings, addDays} from './_bk.js';
+import {listBookings, addDays, getCfg} from './_bk.js';
 import {cairo} from './_receipt.js';
 
 const b64u = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -62,6 +62,9 @@ export async function notifyDue(env, force = false) {
   let cursor;
   do { const r = await env.BOATS.list({prefix: 'psub:', cursor}); for (const k of r.keys) { const v = await env.BOATS.get(k.name); if (v) subs.push(JSON.parse(v)); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
   if (!subs.length) return {sent: 0, subs: 0};
+  // a captain gets only his own boat(s) — taken from the current settings, so changing his boat applies at once
+  const cfg = await getCfg(env), byName = Object.fromEntries(cfg.staff.map(s => [s.name, s]));
+  for (const r of subs) { const s = byName[r.name]; if (!s) { r.subs = []; continue; } r.role = s.role || (s.admin ? 'admin' : 'staff'); if (r.role === 'captain') r.boats = s.boats || ['morgana']; }
   const bks = (await listBookings(env, today, addDays(today, 2))).filter(b => b.status !== 'cancelled' && b.status !== 'pending');
   let sent = 0;
   for (const b of bks) for (const rec of subs) {
