@@ -40,7 +40,8 @@ export async function onRequestPost({request, env}) {
   await env.BOATS.put('lgimg:' + img, buf, {metadata: {by: me.name, t: Date.now()}});
   const m = new URL(request.url).searchParams.get('m');
   if (env.GEMINI_API_KEY && !m) {
-    const g = await gemini(env, new Uint8Array(buf));
+    const force = me.role !== 'captain' ? new URL(request.url).searchParams.get('g') : null;   // staff test: one model only
+    const g = await gemini(env, new Uint8Array(buf), force);
     return json({ok: true, img, read: g.read, model: g.model, ai: true, error: g.error, ms: g.ms, log: me.role === 'captain' ? undefined : g.log});
   }
   // Workers AI vision models tested on real captain papers (Dec 2026) could not read Arabic handwriting reliably,
@@ -75,34 +76,38 @@ const GSCHEMA = {type: 'OBJECT', properties: {
   net: {type: 'NUMBER', nullable: true}, carried: {type: 'NUMBER', nullable: true}, total: {type: 'NUMBER', nullable: true},
 }, required: ['date', 'trip', 'captain', 'sailor', 'trip_expenses', 'expenses', 'net']};
 
-async function gemini(env, bytes) {
+async function gemini(env, bytes, force) {
   let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
   const good = await env.BOATS.get('gok');
-  const all = [env.GEMINI_MODEL, good, ...(await geminiModels(env))].filter((m, i, a) => m && a.indexOf(m) === i);
+  // when Google is busy (503 "high demand") switch quickly; mix in a Flash-Lite early because it is usually less busy
+  const list = await geminiModels(env), flash = list.filter(m => !m.includes('lite') && !m.includes('pro')), lite = list.filter(m => m.includes('lite'));
+  const mixed = [flash[0], flash[1], lite[0], flash[2], lite[1], ...list];
+  const all = force ? [force] : [env.GEMINI_MODEL, good, ...mixed].filter((m, i, a) => m && a.indexOf(m) === i);
   const models = [];
-  for (const mm of all) { if (!(await env.BOATS.get('gskip:' + mm))) models.push(mm); if (models.length >= 3) break; }
+  for (const mm of all) { if (force || !(await env.BOATS.get('gskip:' + mm))) models.push(mm); if (models.length >= 5) break; }
   const t0 = Date.now(), log = [];
   for (const model of models) {
-    if (Date.now() - t0 > 40000) break;
+    const left = 60000 - (Date.now() - t0);
+    if (left < 8000) break;
     for (const think of [true, false]) {
       const gc = {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA};
       if (think) gc.thinkingConfig = /gemini-2\.5-pro|-pro/.test(model) ? {thinkingBudget: 128} : {thinkingBudget: 0};
       const t = Date.now();
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, signal: AbortSignal.timeout(30000),
+          method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, signal: AbortSignal.timeout(Math.min(25000, left)),
           body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}], generationConfig: gc})});
         const j = await r.json();
         if (!r.ok) {
           log.push(`${model}${think ? '' : ' (no think cfg)'} ${r.status} ${Date.now() - t}ms ${(j.error && j.error.message || '').slice(0, 90)}`);
           if (r.status === 400 && think) continue;          // model doesn't accept the thinking setting: try without it
-          if (r.status === 429 || r.status === 404 || r.status === 403) await env.BOATS.put('gskip:' + model, '1', {expirationTtl: r.status === 429 ? 600 : 86400});
+          if (r.status === 429 || r.status === 404 || r.status === 403 || r.status === 503) await env.BOATS.put('gskip:' + model, '1', {expirationTtl: r.status === 503 ? 120 : r.status === 429 ? 600 : 86400});
           break;                                            // busy / not allowed: next model
         }
         const txt = j.candidates && j.candidates[0] && j.candidates[0].content.parts.map(p => p.text || '').join('');
         if (good !== model) await env.BOATS.put('gok', model);
         return {model, read: flag(JSON.parse(txt)), ms: Date.now() - t, log};
-      } catch (e) { log.push(`${model} ${String(e).slice(0, 80)} ${Date.now() - t}ms`); break; }
+      } catch (e) { log.push(`${model} ${String(e).slice(0, 80)} ${Date.now() - t}ms`); await env.BOATS.put('gskip:' + model, '1', {expirationTtl: 120}); break; }
     }
   }
   return {read: null, error: log.join(' | ').slice(0, 600), log};
