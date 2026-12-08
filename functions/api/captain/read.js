@@ -79,9 +79,9 @@ const GSCHEMA = {type: 'OBJECT', properties: {
 async function gemini(env, bytes, force) {
   let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
   const good = await env.BOATS.get('gok');
-  // when Google is busy (503 "high demand") switch quickly; mix in a Flash-Lite early because it is usually less busy
+  // paid tier: the Flash models first (most accurate); Flash-Lite only if every Flash is busy (503) — its result is flagged for checking
   const list = await geminiModels(env), flash = list.filter(m => !m.includes('lite') && !m.includes('pro')), lite = list.filter(m => m.includes('lite'));
-  const mixed = [flash[0], flash[1], lite[0], flash[2], lite[1], ...list];
+  const mixed = [flash[0], flash[1], flash[2], lite[0], lite[1], ...list];
   const all = force ? [force] : [env.GEMINI_MODEL, good, ...mixed].filter((m, i, a) => m && a.indexOf(m) === i);
   const models = [];
   for (const mm of all) { if (force || !(await env.BOATS.get('gskip:' + mm))) models.push(mm); if (models.length >= 5) break; }
