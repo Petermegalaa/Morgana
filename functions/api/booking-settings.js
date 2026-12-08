@@ -1,3 +1,4 @@
+import {listSubs, pushLog, deliver, notifyDue} from '../_push.js';
 import {json, sha256, rid, normPhone} from '../_lib.js';
 import {who, deny, getCfg, listBookings} from '../_bk.js';
 import {sheetScript} from '../_sheetscript.js';
@@ -46,6 +47,16 @@ export async function onRequestPost({request, env}) {
     const all = await listBookings(env, '2020-01-01', '2099-12-31');
     const a = await syncBookings(env, all), b = await syncLedger(env, null);
     return json({ok: true, bookings: all.length, res: [a, b]});
+  } else if (body.action === 'push_status') {   // who gets trip notifications + last results
+    const subs = await listSubs(env);
+    return json({ok: true, subs: subs.map(r => ({name: r.name, phones: r.subs.length})), log: (await pushLog(env)).slice(0, 15)});
+  } else if (body.action === 'push_test') {      // send a test notification to one person now
+    const r = (await listSubs(env)).find(x => x.name === body.name);
+    if (!r || !r.subs.length) return json({error: 'no_phone'}, 400);
+    const ok = await deliver(env, r, {t: Date.now(), tag: 'test', title: '\u200F🔔 تجربة تنبيهات Morgana', body: '\u200Fلو شايف الرسالة دي، التنبيهات شغالة ✓'});
+    return json({ok, log: (await pushLog(env)).slice(0, 3)});
+  } else if (body.action === 'push_run') {       // check due trips now (same as the hourly run)
+    return json({ok: true, ...(await notifyDue(env))});
   } else if (body.action === 'staff_info') {
     return json({ok: true, staff: cfg.staff.map(s => ({name: s.name, role: s.role || (s.admin ? 'admin' : 'staff'), boats: s.boats || null, link: s.role === 'captain' && s.link ? s.link : null}))});
   } else if (body.action === 'captain_boats') {

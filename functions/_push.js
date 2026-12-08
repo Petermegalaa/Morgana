@@ -26,7 +26,7 @@ async function jwt(v, aud) {
 export async function pushTo(env, sub) {
   const v = await vapid(env), aud = new URL(sub.endpoint).origin;
   try {
-    const r = await fetch(sub.endpoint, {method: 'POST', headers: {TTL: '86400', Urgency: 'high', 'Content-Length': '0', Authorization: `vapid t=${await jwt(v, aud)}, k=${v.pub}`}});
+    const r = await fetch(sub.endpoint, {method: 'POST', body: new Uint8Array(0), headers: {TTL: '86400', Urgency: 'high', Authorization: `vapid t=${await jwt(v, aud)}, k=${v.pub}`}});
     return r.status;
   } catch (e) { return 0; }
 }
@@ -43,12 +43,29 @@ export async function subscribe(env, me, sub) {
 
 export async function inbox(env, name) { return JSON.parse(await env.BOATS.get('inbox:' + name) || '[]'); }
 
-async function deliver(env, rec, item) {
+// last push results, shown in staff settings so we can see whether phones are reachable
+async function logPush(env, rows) {
+  try { const log = JSON.parse(await env.BOATS.get('pushlog') || '[]'); await env.BOATS.put('pushlog', JSON.stringify(rows.concat(log).slice(0, 40))); } catch (e) {}
+}
+export async function pushLog(env) { return JSON.parse(await env.BOATS.get('pushlog') || '[]'); }
+// returns true if at least one of the person's phones accepted the push
+export async function deliver(env, rec, item) {
   const box = [item].concat((await inbox(env, rec.name)).filter(x => x.tag !== item.tag)).slice(0, 20);
   await env.BOATS.put('inbox:' + rec.name, JSON.stringify(box));
-  const keep = [];
-  for (const s of rec.subs) { const st = await pushTo(env, s); if (st !== 404 && st !== 410) keep.push(s); }
+  const keep = [], rows = []; let ok = false;
+  for (const s of rec.subs) {
+    const st = await pushTo(env, s); if (st >= 200 && st < 300) ok = true;
+    rows.push({t: Date.now(), name: rec.name, title: item.title, st, host: new URL(s.endpoint).host});
+    if (st !== 404 && st !== 410) keep.push(s);
+  }
+  await logPush(env, rows);
   if (keep.length !== rec.subs.length) { rec.subs = keep; await env.BOATS.put('psub:' + rec.name, JSON.stringify(rec)); }
+  return ok;
+}
+export async function listSubs(env) {
+  const subs = []; let cursor;
+  do { const r = await env.BOATS.list({prefix: 'psub:', cursor}); for (const k of r.keys) { const v = await env.BOATS.get(k.name); if (v) subs.push(JSON.parse(v)); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  return subs;
 }
 
 const DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
@@ -75,11 +92,10 @@ export async function notifyDue(env, force = false) {
     if (await env.BOATS.get(mark) === sig) continue;
     const old = await env.BOATS.get(mark);
     const d = new Date(b.date + 'T12:00:00Z'), day = b.date === today ? 'النهارده' : b.date === addDays(today, 1) ? 'بكرة' : 'يوم ' + DAYS[d.getUTCDay()];
-    await deliver(env, rec, {t: Date.now(), tag: b.id,
+    const ok = await deliver(env, rec, {t: Date.now(), tag: b.id,
       title: RLM + (old ? '🔄 الرحلة اتغيّر ميعادها · ' : '⛵ عندك رحلة ') + day + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1),
       body: RLM + `من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(BOAT[b.boat] || b.boat)} · ${iso(b.name || '')}${b.guests ? ' · ' + b.guests + ' أفراد' : ''}`});
-    await env.BOATS.put(mark, sig, {expirationTtl: 20 * 86400});
-    sent++;
+    if (ok) { await env.BOATS.put(mark, sig, {expirationTtl: 20 * 86400}); sent++; }   // not accepted → tried again next time
   }
   return {sent, subs: subs.length};
 }
