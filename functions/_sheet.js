@@ -3,6 +3,7 @@ import {getCfg, listBookings} from './_bk.js';
 import {listLedger} from './_ledger.js';
 import {SITE} from './_lib.js';
 import {notifyDue} from './_push.js';
+import {listCompany} from './api/expenses.js';
 
 async function hook(env) { const c = await getCfg(env); return c.sheet && c.sheet.url && c.sheet.secret ? c.sheet : null; }
 async function post(h, body, env) {
@@ -48,6 +49,9 @@ export async function syncLedger(env, changed) {
     imgUrl: e.img ? `${SITE}/api/captain/img/${e.img}?s=${await imgSig(h.secret, e.img)}` : '',
     imgName: e.img ? `${e.date} ${e.bookingId && bookings[e.bookingId] ? bookings[e.bookingId].name : (e.type === 'expense' ? 'مصروف' : 'رحلة')} ${e.img}.jpg` : '',
     note: e.type === 'handover' ? ['لـ ' + (e.to || 'Peter'), M[e.method], e.note].filter(Boolean).join(' · ') : e.note})));
-  return post(h, {kind: 'ledger', ledger: list, bookings}, env);
+  // company expenses (from the WhatsApp group) → Daily Rental rows only, shaped like an expense-only day
+  const company = (await listCompany(env)).map(c => ({id: c.id, date: c.date, type: 'expense', bookingId: null, cash: 0, insta: 0, captain: 0, sailor: 0,
+    expenses: [{cat: c.cat, amount: c.amount, note: c.label}], note: [c.note, 'مصروف شركة'].filter(Boolean).join(' · ')}));
+  return post(h, {kind: 'ledger', ledger: list, bookings, company}, env);
 }
 export async function pingSheet(env) { const h = await hook(env); if (!h) return {error: 'no_url'}; return post(h, {kind: 'ping'}, env); }

@@ -80,7 +80,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <p class="hint">انسخ رسالة «تأكيد الحجز» من الواتساب (أو من الجروب) والزقها هنا. ممكن تلزق كذا رسالة مع بعض.</p>
 <textarea id="ptxt" rows="10" style="font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;width:100%"></textarea>
 <div class="acts"><button class="pri" type="button" id="pgo">اقرا الرسالة</button><button type="button" onclick="dPaste.close()">قفل</button></div>
-<div id="pres" class="hint" style="white-space:pre-line"></div></div></dialog>
+<div id="pexp"></div><div id="pres" class="hint" style="white-space:pre-line"></div></div></dialog>
 <dialog id="dSet"><div class="dlg"><h2>الإعدادات</h2>
 <b>الريّسين</b><div id="caps"></div><button type="button" id="capAdd">+ ريس</button><button class="dark" type="button" id="capSave">حفظ الريّسين</button>
 <b>لوكيشن مارينا وادي الدوم</b><label>لينك جوجل مابس<input id="wadiMap" placeholder="https://maps.app.goo.gl/..."></label><button class="dark" type="button" id="mapSave">حفظ اللوكيشن</button>
@@ -89,7 +89,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <b>ربط جوجل شيت (Daily Rental)</b>
 <ol class="hint" style="margin:0;padding-inline-start:18px;line-height:1.8"><li>دوس <b>انسخ الكود</b>.</li><li>افتح الشيت ← <b>Extensions ← Apps Script</b>، امسح اللي مكتوب والزق الكود، ودوس 💾 Save.</li><li><b>Deploy ← New deployment</b> ← اختار النوع <b>Web app</b> ← Execute as: <b>Me</b> ← Who has access: <b>Anyone</b> ← Deploy، ووافق على الصلاحيات.</li><li>انسخ <b>Web app URL</b> والزقه هنا ودوس <b>اربط</b>.</li></ol>
 <div class="g2"><button class="dark" type="button" id="shCopy">📋 انسخ الكود</button><button type="button" id="shAll">⟳ ابعت كل حاجة للشيت</button></div>
-<label>Web app URL<input id="shUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label><button class="dark" type="button" id="shGo">اربط</button><p class="msg" id="shMsg"></p><p class="msg" id="shLog" style="font-size:.85em;opacity:.85"></p>
+<label>Web app URL<input id="shUrl" dir="ltr" placeholder="https://script.google.com/macros/s/.../exec"></label><button class="dark" type="button" id="shGo">اربط</button><p class="msg" id="shMsg"></p><p class="msg" id="shLog" style="font-size:.85em;opacity:.85"></p><details id="cxBox"><summary>💸 مصاريف الشركة اللي اتسجلت من الجروب</summary><div id="cxList" class="hint"></div></details>
 <p class="err" id="serr"></p><button type="button" onclick="dSet.close()">قفل</button></div></dialog>
 
 <script>
@@ -171,6 +171,44 @@ async function save(force){const b=formData();$('#ferr').textContent='';$('#fsav
  if(j.error=='clash'){if(confirm('المركب ده محجوز في نفس الوقت ('+j.with.name+' '+j.with.start.replace('T',' ')+'). تسجل الحجز برضو؟'))return save(true);return}
  if(j.error){$('#ferr').textContent='راجع: '+(j.fields||[j.error]).map(x=>({boat:'المركب',time:'المواعيد',name:'الاسم',phone:'الموبايل',total:'السعر',paid:'العربون أكبر من السعر'}[x]||x)).join('، ');return}
  dEdit.close();goTo(j.booking);await load();openView(j.booking.id)}
+
+// ---- expenses posted in the group ("5$ حساب جوجل", "300 بنزين") — picked out of the pasted text, saved to Daily Rental only
+const CX={fuel:'بنزين',oil:'زيت',maint:'صيانة',license:'ترخيص بحري',permit:'تصريح مخابرات',food:'أكل',bait:'طعم',rods:'سنانير',ice:'تلج',tips:'تيبس',taxi:'مواصلات / تاكسي',trip:'مصاريف رحلة',other:'أخرى'};
+function cxCat(l){const m=[['fuel',/بنز|سولار|fuel|جاز/],['oil',/زيت|oil/],['bait',/طعم|bait/],['rods',/سنان|سنار/],['food',/أكل|اكل|وجب|food/],['license',/ترخيص|رخص/],['permit',/تصر|مخابرات/],['taxi',/تاكس|تكس|مواصل|اوبر|uber/],['tips',/تيب|بقشيش/],['maint',/صيان|تصليح|قطع\s*غيار|ميكانيك|كهربا|بطاري|موتور/],['ice',/تلج|ثلج/]];for(const [k,r] of m)if(r.test(l))return k;return 'other'}
+function waHead(l){let m=l.match(/^\[?\s*(\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s*m\.?|ص|م)?)\s*,?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*\]\s*([^:]{1,60}):\s*(.*)$/i);
+ if(!m){const n=l.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s*(\d{1,2}:\d{2}\s*(?:[ap]\.?\s*m\.?|ص|م)?)\s*-\s*([^:]{1,60}):\s*(.*)$/i);if(n)m=[n[0],n[4],n[1],n[2],n[3],n[5],n[6]]}
+ if(!m)return null;let y=+m[4];if(y<100)y+=2000;return {date:y+'-'+String(m[3]).padStart(2,'0')+'-'+String(m[2]).padStart(2,'0'),text:m[6]}}
+function expLine(l){const t=l.replace(/@/g,'').trim();if(!t||t.length>120)return null;
+ if(/رسال|تا?[أا]?كيد|الحجز|بدفع|اصل|متبقي|عمول|افراد|أفراد|فرد|اشخاص|سنان|اطباق|أطباق|سنوركل|نضار|وجب[هة]\s*(بحري|سمك)|[اإأ]لغ|ملغ|كنسل|cancel|استرد|استرجاع|عربون|refund|reservation|من\s*\d{1,2}\s*(ص|م|:)|morgana|portofino|coquette|مرجان|موبايل|mobile/i.test(t))return null;
+ if(/\d{9,}/.test(t.replace(/[\s\-]/g,''))||/\d{1,2}\s*\/\s*\d{1,2}\s*\/\s*\d{2,4}/.test(t))return null;
+ const m=t.match(/(\d[\d,]*(?:\.\d+)?)\s*(\$|دولار|usd|جنيه|جم|ج\.?م|ج|egp|le)?/i);if(!m)return null;
+ const amt=Number(m[1].replace(/,/g,'')),usd=/\$|دولار|usd/i.test(m[2]||'')||/\$|دولار|usd/i.test(t);
+ const rest=(t.slice(0,m.index)+' '+t.slice(m.index+m[0].length)).replace(/\$|دولار|usd/gi,'').trim();
+ if((rest.match(/[؀-ۿa-z]/gi)||[]).length<2)return null;
+ if(!(usd?amt>=1:amt>=10))return null;
+ const parts=rest.split(/\s*=\s*/),label=parts[0].replace(/^[-–•:،,\s]+|[-–•:،,\s]+$/g,'')||parts.slice(1).join(' '),note=parts.slice(1).join(' ').trim();
+ return {amount:usd?'':amt,usd:usd?amt:0,label,note,cat:cxCat(rest),src:t}}
+function extractExpenses(raw){const t=String(raw||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/‏|‎|‪|‬/g,'');
+ const keep=[],exps=[];let inBody=false,cur='';const today=new Date(Date.now()+2*36e5).toISOString().slice(0,10);
+ for(const line of t.split(/\n/)){let x=line;const h=waHead(line.trim());if(h){cur=h.date;x=h.text;inBody=false}
+  if(/رسال[هة]\s*تا?[أا]?كيد\s*الحجز|reservation\s*confirmation/i.test(x))inBody=true;
+  if(inBody){if(/^\+?[\d\s\-]{10,20}$/.test(x.replace(/^(mobile|موبايل|رقم)\s*:?\s*/i,'').trim())&&x.replace(/\D/g,'').length>=10)inBody=false;keep.push(x);continue}
+  const e=expLine(x);if(e){e.date=cur||today;exps.push(e)}else keep.push(x)}
+ return {text:keep.join('\n'),exps}}
+function showExps(exps){const opt=c=>Object.keys(CX).map(k=>'<option value="'+k+'"'+(k==c?' selected':'')+'>'+CX[k]+'</option>').join('');
+ $('#pexp').innerHTML=!exps.length?'':'<div style="border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px"><b>💸 مصاريف لقيتها في الرسايل ('+exps.length+')</b><div class="hint">هتتسجل في Daily Rental بس (مش على عهدة الريس). راجع المبلغ والنوع.</div>'+
+  exps.map((e,i)=>'<div class="cxr" data-i="'+i+'" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)">'+
+   '<input class="cxl" value="'+esc(e.label)+'" placeholder="المصروف" style="grid-column:1/-1">'+
+   '<input class="cxa" inputmode="numeric" dir="ltr" value="'+(e.amount||'')+'" placeholder="'+(e.usd?'كام جنيه؟ ('+e.usd+'$)':'المبلغ بالجنيه')+'"'+(e.usd?' style="border-color:var(--warn)"':'')+'>'+
+   '<input class="cxd" type="date" value="'+e.date+'">'+
+   '<select class="cxc">'+opt(e.cat)+'</select><input class="cxn" value="'+esc([e.note,e.usd?e.usd+'$':''].filter(Boolean).join(' · '))+'" placeholder="ملاحظة">'+
+   '<label style="grid-column:1/-1;font-size:.85rem;display:flex;align-items:center;gap:6px"><input type="checkbox" class="cxk" checked style="width:auto;margin:0">سجّله</label></div>').join('')+
+  '<div class="acts"><button class="pri" type="button" id="cxSave">💾 سجّل المصاريف في Daily Rental</button></div><div id="cxMsg" class="hint"></div></div>';
+ const b=$('#cxSave');if(!b)return;b.onclick=async()=>{const items=[...document.querySelectorAll('#pexp .cxr')].filter(r=>r.querySelector('.cxk').checked).map(r=>{const e=exps[+r.dataset.i];return {label:r.querySelector('.cxl').value,amount:parseInt(String(r.querySelector('.cxa').value).replace(/[^\d]/g,''))||0,date:r.querySelector('.cxd').value,cat:r.querySelector('.cxc').value,note:r.querySelector('.cxn').value,src:e.src}});
+  const bad=items.filter(x=>!x.amount);if(bad.length){$('#cxMsg').textContent='⚠️ اكتب المبلغ بالجنيه لـ: '+bad.map(x=>x.label).join('، ');return}
+  if(!items.length){$('#cxMsg').textContent='مفيش حاجة متعلّمة';return}
+  b.disabled=true;const j=await api('/api/expenses',{items});b.disabled=false;
+  $('#cxMsg').textContent=j.ok?'✓ اتسجل '+j.saved+' مصروف'+(j.saved<items.length?' ('+(items.length-j.saved)+' كانوا متسجلين قبل كده)':'')+' — هيظهروا في Daily Rental':'⚠️ '+(j.error||'ما اتسجلش')}}
 // ---- paste a WhatsApp confirmation
 // Reads a Morgana booking-confirmation message (Arabic or English, as staff write it on WhatsApp).
 function parseConfirm(raw){
@@ -225,12 +263,13 @@ function parseConfirm(raw){
   return o;
 }
 
-$('#paste').onclick=()=>{$('#ptxt').value='';$('#pres').textContent='';dPaste.showModal();setTimeout(()=>$('#ptxt').focus(),50)};
+$('#paste').onclick=()=>{$('#ptxt').value='';$('#pres').textContent='';$('#pexp').innerHTML='';dPaste.showModal();setTimeout(()=>$('#ptxt').focus(),50)};
 function splitMsgs(t){return t.split(/(?=رسال[هة]\s*تا?[أا]?كيد\s*الحجز|reservation\s*confirmation)/i).map(x=>x.trim()).filter(x=>/\d{1,2}\s*[\/\-.]\s*\d{1,2}\s*[\/\-.]\s*\d{2,4}/.test(x.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d))))}
 function toBooking(o){const p=PRESET[o.trip];const next=p?p[2]:(o.t2<=o.t1?1:0);return {extras:o.extras||{},boat:o.boat,trip:o.trip,kind:o.kind,date:o.date,start:o.date+'T'+o.t1,end:addD(o.date,next)+'T'+o.t2,name:o.name||'',phone:o.phone||'',phone2:o.phone2||'',total:o.total||0,paid:o.paid||0,lang:o.lang,source:'واتساب',guests:'',captain:'',holiday:false,note:o.note||''}}
-$('#pgo').onclick=async()=>{const msgs=splitMsgs($('#ptxt').value);if(!msgs.length){$('#pres').textContent='مش لاقي تاريخ في الرسالة. اتأكد إنك لزقت رسالة تأكيد الحجز كاملة.';return}
+$('#pgo').onclick=async()=>{const EX=extractExpenses($('#ptxt').value);showExps(EX.exps);$('#pres').textContent='';const msgs=splitMsgs(EX.text);
+ if(!msgs.length){if(!EX.exps.length)$('#pres').textContent='مش لاقي تاريخ في الرسالة. اتأكد إنك لزقت رسالة تأكيد الحجز كاملة.';return}
  const parsed=msgs.map(parseConfirm);
- if(parsed.length===1&&!parsed[0].cancel){const o=parsed[0];dPaste.close();openEdit(null,o.date);autoPrice=false;
+ if(parsed.length===1&&!parsed[0].cancel&&!EX.exps.length){const o=parsed[0];dPaste.close();openEdit(null,o.date);autoPrice=false;
   for(const k of['boat','trip','kind','name','total','paid','lang','guests'])if(F[k]&&o[k]!==undefined&&o[k]!=='')F[k].value=o[k];
   F.phone.value=o.phone||'';F.phone2.value=o.phone2||'';XK.forEach(k=>F['x_'+k].value=(o.extras&&o.extras[k])||'');xLabels();F.source.value='واتساب';F.note.value=o.note||'';$('#ft1').value=o.t1;$('#ft2').value=o.t2;
   $('#fhint').textContent='اتملت من رسالة الواتساب — راجعها ودوس حفظ';$('#ft').textContent='حجز من رسالة واتساب';return}
@@ -318,6 +357,9 @@ $('#shCopy').onclick=async()=>{const j=await api('/api/booking-settings',{action
 $('#shGo').onclick=async()=>{$('#shMsg').textContent='بجرّب…';const j=await api('/api/booking-settings',{action:'sheet_url',url:$('#shUrl').value.trim()});$('#shMsg').textContent=j.error=='url'?'اللينك لازم يبقى بالشكل ده: https://script.google.com/macros/s/.../exec':j.ping&&j.ping.ok?'اتربط ✓ بالشيت «'+j.ping.sheet+'». الحجوزات والتقفيلات الجديدة هتنزل لوحدها.':'اللينك اتحفظ بس الشيت ما ردّش: '+JSON.stringify(j.ping||j).slice(0,160)};
 async function shLog(){try{const j=await api('/api/booking-settings',{action:'sheet_log'});if(!j.log)return;const l=j.log.filter(x=>x.kind!=='ping');const x=l[0];$('#shLog').textContent=!x?'':'آخر إرسال للشيت: '+new Date(x.t).toLocaleString('ar-EG',{timeZone:'Africa/Cairo',hour:'2-digit',minute:'2-digit',day:'numeric',month:'numeric'})+' — '+(x.ok?'وصل ✓':'ما وصلش ✗ '+(x.err||''))+(j.dirty?' · فيه تقفيلة مستنية تتبعت (هتتبعت لوحدها)':'')}catch(e){}}
 setTimeout(shLog,1500);
+async function cxList(){const j=await api('/api/expenses');$('#cxList').innerHTML=(j.list||[]).length?j.list.map(e=>'<div class="row" style="cursor:auto;gap:8px">'+e.date+' · '+esc(e.label)+' · '+fmt(e.amount)+' ج'+(e.note?' · '+esc(e.note):'')+'<span style="flex:1"></span><button type="button" data-cxdel="'+e.id+'">مسح</button></div>').join(''):'لسه مفيش.'}
+$('#cxBox').addEventListener('toggle',()=>{if($('#cxBox').open)cxList()});
+document.addEventListener('click',async e=>{const d=e.target.closest('[data-cxdel]');if(d&&confirm('تمسح المصروف ده؟ هيتشال من Daily Rental كمان.')){await api('/api/expenses',{action:'delete',id:d.dataset.cxdel});cxList()}});
 $('#shAll').onclick=async()=>{$('#shMsg').textContent='ببعت…';const j=await api('/api/booking-settings',{action:'sheet_sync_all'});$('#shMsg').textContent=j.ok?'اتبعت '+j.bookings+' حجز + العهدة '+(j.res||[]).map(r=>r&&r.ok?'✓':r&&r.skipped?'(الشيت مش مربوط)':'✗ '+JSON.stringify(r).slice(0,80)).join(' '):JSON.stringify(j);shLog()};
 $('#cpAdd').onclick=async()=>{const n=$('#cpName').value.trim();if(!n)return;const j=await sset({action:'add_captain',name:n,boats:['morgana']});if(j){$('#stKey').hidden=false;$('#stKey').textContent='لينك تطبيق '+n+' (ابعتهوله على الواتساب، مش هيظهر تاني):\n'+location.origin+'/captain?k='+j.key;$('#cpName').value='';$('#set').onclick()}};
 document.addEventListener('click',async e=>{const r=e.target.closest('[data-rm]');if(r&&confirm('تشيل '+r.dataset.rm+'؟ مفتاحه هيبطل يشتغل.')){await sset({action:'remove_staff',name:r.dataset.rm});$('#set').onclick()}});

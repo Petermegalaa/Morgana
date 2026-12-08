@@ -17,7 +17,7 @@ function doPost(e) {
     const ss = SpreadsheetApp.getActive();
     if (p.kind === 'ping') return out({ok: true, sheet: ss.getName()});
     if (p.kind === 'bookings') { (p.bookings || []).forEach(b => upsertBooking(ss, b)); (p.deleted || []).forEach(id => deleteBooking(ss, id)); return out({ok: true}); }
-    if (p.kind === 'ledger') { const img = null; writeLedger(ss, p.ledger || [], p.bookings || {}, img); return out({ok: true, img: img}); }
+    if (p.kind === 'ledger') { const img = null; writeLedger(ss, p.ledger || [], p.bookings || {}, img, p.company || []); return out({ok: true, img: img}); }
     return out({error: 'kind'});
   } finally { lock.releaseLock(); }
 }
@@ -61,7 +61,7 @@ function saveImage(im) {
 }
 
 // ---- العهدة tab (rewritten each time) + Daily Rental rows (one per closed trip / expense day, matched by the website ID in column AA)
-function writeLedger(ss, list, bookings, newImg) {
+function writeLedger(ss, list, bookings, newImg, company) {
   const sh = tab(ss, 'العهدة', LED_HEAD);
   if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, LED_HEAD.length).clearContent();
   const props = PropertiesService.getScriptProperties();
@@ -74,7 +74,7 @@ function writeLedger(ss, list, bookings, newImg) {
     return [d(e.date), e.type === 'handover' ? 'تسليم فلوس' : e.type === 'expense' ? 'مصروف من غير رحلة' : 'رحلة', b.name || '', e.cash, e.insta, e.captain, e.sailor, tripEx, other, e.spent, e.delta, e.bal, e.by, e.note || '', img, e.id];
   });
   if (rows.length) sh.getRange(2, 1, rows.length, LED_HEAD.length).setValues(rows);
-  dailyRental(ss, list.filter(e => e.type !== 'handover'), bookings, props);
+  dailyRental(ss, list.filter(e => e.type !== 'handover').concat(company || []), bookings, props);
 }
 // ---- Daily Rental: one row per booking (filled when the booking is made, completed when the captain closes the trip),
 // plus one row per expense-only day. The website ID sits in column AA so rows are updated in place, never duplicated.
