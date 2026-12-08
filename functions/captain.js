@@ -52,7 +52,7 @@ var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){r
 var BOAT={morgana:'Morgana',portofino2:'Portofino 2',coquette:'Coquette'};
 var DAYS=['الأحد','الاتنين','التلات','الأربع','الخميس','الجمعة','السبت'];
 function dlab(d){var t=new Date(d+'T12:00:00Z');return DAYS[t.getUTCDay()]+' '+t.getUTCDate()+'/'+(t.getUTCMonth()+1)}
-function hm(s){var h=+s.slice(11,13),m=s.slice(14,16);return (h%12||12)+(m!='00'?':'+m:'')+(h<12?'ص':'م')}
+function hm(s){var h=+s.slice(11,13),m=s.slice(14,16);return '<bdi>'+(h%12||12)+(m!='00'?':'+m:'')+'</bdi> '+(h<12?'الصبح':h<16?'الظهر':h<18?'العصر':h<20?'المغرب':'بالليل')}
 (function(){try{var u=new URL(location.href),k=u.searchParams.get('k');if(k){localStorage.setItem('mk',k);u.searchParams.delete('k');history.replaceState(0,'',u.pathname)}K=localStorage.getItem('mk')||''}catch(e){}})();
 async function api(p,b,raw){var o={headers:{'x-key':K}};if(b!==undefined){o.method='POST';if(raw){o.body=b;o.headers['content-type']='image/jpeg'}else{o.body=JSON.stringify(b);o.headers['content-type']='application/json'}}
  var r=await fetch(p,o);if(r.status==401){localStorage.removeItem('mk');K='';login();throw 0}return r.json()}
@@ -107,8 +107,8 @@ function render(){var cap=D.me.role=='captain';
 function tripCard(t){var ex=t.extras||{},XN={rod:'سنانير',bait:'أطباق طعم',snorkel:'نضارات',meal_sea:'وجبة بحري',meal_fish:'وجبة سمك'};
  var chips=Object.keys(ex).filter(function(k){return ex[k]>0}).map(function(k){return '<span class="chip">'+ex[k]+' '+XN[k]+'</span>'}).join('');
  var tel=String(t.phone||'').replace(/\D/g,'');
- return '<div class="card"><div class="row"><b>'+esc(BOAT[t.boat]||t.boat)+' · '+hm(t.start)+' – '+hm(t.end)+'</b>'+'<span class="badge due">'+(t.date<D.today?'مستني التقفيل':'جاية')+'</span>'+'</div>'+
- '<div class="row"><span>'+esc(t.name)+(t.guests?' · '+t.guests+' أفراد':'')+(t.kind=='fishing'?' · صيد':'')+'</span></div>'+(chips?'<div>'+chips+'</div>':'')+(t.note?'<div class="mute">'+esc(t.note)+'</div>':'')+
+ return '<div class="card"><div class="row"><b>من '+hm(t.start)+' لـ '+hm(t.end)+' · <bdi>'+esc(BOAT[t.boat]||t.boat)+'</bdi></b>'+'<span class="badge due">'+(t.date<D.today?'مستني التقفيل':'جاية')+'</span>'+'</div>'+
+ '<div class="row"><span><bdi>'+esc(t.name)+'</bdi>'+(t.guests?' · '+t.guests+' أفراد':'')+(t.kind=='fishing'?' · صيد':'')+'</span></div>'+(chips?'<div>'+chips+'</div>':'')+(t.note?'<div class="mute">'+esc(t.note)+'</div>':'')+
  '<div class="row"><span class="mute">يتحصّل على المركب</span><span class="big">'+fmt(t.rest)+' ج</span></div>'+
  '<div class="btns three"><a class="b w" href="tel:+'+tel+'">📞 اتصال</a><a class="b w" href="https://wa.me/'+tel+'" target="_blank">واتساب</a>'+'<button class="b w" data-manual="'+t.id+'">✍️ يدوي</button>'+'</div>'+
  '<button class="b p" data-close="'+t.id+'">📷 صوّر ورقة الرحلة وقفّلها</button>'+'</div>'}
@@ -122,8 +122,9 @@ async function shrink(file){var img=await createImageBitmap(file),sc=Math.min(1,
 function catOf(label){var l=String(label||'');var m=[['fuel',/بنز|سولار|بنزين|fuel/],['oil',/زيت|oil/],['bait',/طعم|bait/],['rods',/سنان|سنار|rod/],['food',/أكل|اكل|وجب|food/],['license',/ترخيص|رخص|license/],['permit',/تصر|مخابرات|permit/],['taxi',/تاكس|تكس|مواصل|taxi/],['tips',/تيب|بقشيش/],['maint',/صيان|تصليح|حديد|باور/],['ice',/تلج|ثلج/],['trip',/رحل/]];for(var i=0;i<m.length;i++)if(m[i][1].test(l))return m[i][0];return 'other'}
 var F=null;
 function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.booking||null;
+ if(p.read&&!p.entry&&p.paperDate===undefined)p.paperDate=r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:null;   // date written on the paper, as read
  if(p.entry){var e=p.entry;r={date:e.date,trip:e.cash,captain:e.captain,sailor:e.sailor,expenses:e.expenses.map(function(x){return{label:x.note||D.cats[x.cat],cat:x.cat,amount:x.amount}})};bk=D.trips.find(function(t){return t.id==e.bookingId})||null;p.img=p.img||e.img}
- var date=r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:(bk?bk.start.slice(0,10):(p.date||D.today));
+ var date=p.entry?r.date:bk?bk.start.slice(0,10):(r.date&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:(p.date||D.today));   // a chosen trip keeps its own date; the paper's date is only compared
  if(!bk&&p.type=='trip'){var same=D.trips.filter(function(t){return t.start.slice(0,10)==date&&!t.closed});if(same.length==1)bk=same[0]}
  var isU=function(k){return p.read&&unc.split(' ').indexOf(k)>=0};
  var exs=(r.expenses||[]).map(function(x){return{cat:x.cat||catOf(x.label),amount:x.amount,note:x.label||'',unsure:x.unsure}});var tripEx=(r.trip_expenses||0)+exs.filter(function(x){return x.cat=='trip'}).reduce(function(a,x){return a+(+x.amount||0)},0);exs=exs.filter(function(x){return x.cat!='trip'});
@@ -138,7 +139,7 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
   else if(p.read){var nU=(r.unclear||[]).filter(function(k){return k!='sum'}).length+(r.expenses||[]).filter(function(x){return x.unsure}).length;
    h+='<div class="card" style="background:'+(nU||unc.indexOf('sum')>=0?'#fff8e6':'#e3f4ea')+'">✨ <b>الأرقام اتكتبت من الورقة.</b> '+(nU?'فيه <b>'+nU+'</b> خانة <span style="background:#fff8e6;border:1px solid var(--warn);border-radius:6px;padding:0 6px">صفرا</span> مش متأكد منها — راجعها على الورقة وصلّحها لو غلط.':'راجعها بسرعة ودوس حفظ.')+(unc.indexOf('sum')>=0?'<br>⚠️ الأرقام مش جايبة نفس "الصافي" المكتوب في الورقة — في رقم غلط في القراية أو في الورقة نفسها.':'')+'</div>'}
   h+='<div class="card"><div class="g2"><div class="f'+(isU('date')?' unc':'')+'"><label>التاريخ</label><input type="date" id="fd" value="'+date+'"></div>'+
-   (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(BOAT[t.boat])+' · '+esc(t.name)+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div>'+
+   (p.type=='trip'?'<div class="f"><label>الرحلة</label><select id="fb"><option value="">— من غير حجز —</option>'+trips.map(function(t){return '<option value="'+t.id+'"'+(bk&&bk.id==t.id?' selected':'')+'>'+esc(t.name)+' · '+esc(BOAT[t.boat])+'</option>'}).join('')+'</select></div>':'<span></span>')+'</div><div id="dwarn"></div>'+
    (p.type=='trip'?'<div class="g2"><div class="f'+(isU('trip')?' unc':'')+'"><label>اتحصّل كاش (رحلة)</label><input id="fc" inputmode="numeric" value="'+(r.trip!=null?r.trip:(bk?bk.rest:''))+'"></div><div class="f"><label>اتحصّل انستاباي</label><input id="fi" inputmode="numeric" value="'+(p.entry?p.entry.insta||'':'')+'"></div></div>'+(bk?'<div class="mute">المفروض يتحصّل '+fmt(bk.rest)+' ج</div>':''):'')+
    '<div class="g2"><div class="f'+(isU('captain')?' unc':'')+'"><label>ريس</label><input id="fr" inputmode="numeric" value="'+(r.captain!=null?r.captain:(p.type=='trip'?550:''))+'"></div><div class="f'+(isU('sailor')?' unc':'')+'"><label>بحري</label><input id="fs" inputmode="numeric" value="'+(r.sailor!=null?r.sailor:(p.type=='trip'?300:''))+'"></div></div></div>'+
    '<div class="card"><div class="f'+(isU('trip_expenses')?' unc':'')+'"><label><b>مصاريف رحلة</b> (اللي في آخر الورقة)</label><input id="ft" inputmode="numeric" placeholder="0" value="'+(tripEx||'')+'" style="font-size:1.2rem"></div></div>'+
@@ -152,9 +153,17 @@ function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.boo
  if(p.loading)return;
  $('#exa').onclick=function(){$('#exl').insertAdjacentHTML('beforeend',exRow({cat:'fuel',amount:''},opts));calc()};
  sh.oninput=calc;sh.onclick=function(e){var x=e.target.closest('[data-rmx]');if(x){x.parentNode.remove();calc()}};
- $('#fd').onchange=function(){F.date=$('#fd').value;F.read=Object.assign({},F.read||{},{date:F.date});};
+ $('#fd').onchange=function(){F.date=$('#fd').value;F.read=Object.assign({},F.read||{},{date:F.date});dateWarn()};
+ if($('#fb'))$('#fb').addEventListener('change',dateWarn);dateWarn();
  $('#fsave').onclick=save;var del=$('#fdel');if(del)del.onclick=async function(){if(!confirm('تمسح التقفيل ده؟'))return;await api('/api/captain',{action:'delete',id:p.entry.id});sh.classList.remove('on');load()};
  calc()}
+// the date on the paper (or the closing date) must match the trip's date — otherwise tell the captain clearly
+function dd(x){var a=x.split('-');return +a[2]+'/'+(+a[1])}
+function dateWarn(){var w=$('#dwarn');if(!w)return;var sel=$('#fb')?$('#fb').value:'',t=D.trips.find(function(x){return x.id==sel}),td=t?t.start.slice(0,10):null,pd=F.paperDate,fd=$('#fd').value,m=[];
+ if(td&&pd&&pd!=td)m.push('التاريخ المكتوب في الورقة <b>'+dd(pd)+'</b> مختلف عن تاريخ الرحلة <b>'+dd(td)+'</b>. اتأكد إنك صوّرت ورقة الرحلة الصح.');
+ else if(td&&fd&&fd!=td)m.push('تاريخ التقفيل <b>'+dd(fd)+'</b> مختلف عن تاريخ الرحلة <b>'+dd(td)+'</b>.');
+ F.dateMismatch=m.length>0;w.innerHTML=m.length?'<div class="alert" style="margin-top:8px">⚠️ '+m.join('<br>')+'</div>':'';
+ var f=$('#fd')&&$('#fd').closest('.f');if(f)f.classList.toggle('unc',F.dateMismatch||(f.classList.contains('unc')&&!t))}
 function exRow(x,opts){return '<div class="ex'+(x.unsure?' unc':'')+'" style="margin-bottom:8px"><select>'+opts(x.cat)+'</select><input inputmode="numeric" placeholder="المبلغ" value="'+(x.amount||'')+'"><button type="button" data-rmx>×</button>'+(x.note&&x.note!=D.cats[x.cat]?'<input type="hidden" value="'+esc(x.note)+'">':'')+'</div>'}
 function num(id){var e=$(id);return e?Math.max(0,parseInt(String(e.value).replace(/[^\d]/g,''))||0):0}
 function exs(){var t=num('#ft');return (t?[{cat:'trip',amount:t,note:'مصاريف رحلة'}]:[]).concat([].slice.call(document.querySelectorAll('#exl .ex')).map(function(r){var i=r.querySelectorAll('input');return{cat:r.querySelector('select').value,amount:Math.max(0,parseInt(String(i[0].value).replace(/[^\d]/g,''))||0),note:i[1]?i[1].value:''}}).filter(function(x){return x.amount>0}))}
@@ -163,7 +172,7 @@ function calc(){if(!$('#sum'))return;var cash=num('#fc'),sp=num('#fr')+num('#fs'
  $('#sum').innerHTML='<div class="row"><span>اتحصّل كاش</span><b>'+fmt(cash)+'</b></div><div class="row"><span>اتصرف (ريس + بحري + مصاريف)</span><b>'+fmt(sp)+'</b></div><div class="row"><span><b>الصافي</b></span><b class="'+(net>=0?'pos':'neg')+'">'+(net<0?'−':'')+fmt(Math.abs(net))+'</b></div><div class="row mute"><span>العهدة قبل</span><span>'+(prev>=0?'معاه ':'ليه ')+fmt(Math.abs(prev))+'</span></div><div class="row"><span><b>العهدة بعد</b></span><b>'+(after>=0?'معاه ':'ليه ')+fmt(Math.abs(after))+'</b></div>';
  var r=F.read||{},w='';if(r.net!=null&&Math.abs(r.net-net)>0)w='الصافي اللي في الورقة ('+fmt(r.net)+') مختلف عن الحساب ('+fmt(net)+'). راجع الأرقام.';
  $('#ferr').innerHTML=w?'<div class="alert">'+w+'</div>':''}
-async function save(){var b=$('#fsave');b.disabled=true;b.innerHTML='<span class="spin"></span>';
+async function save(){if(F.dateMismatch&&!confirm('تاريخ الورقة مختلف عن تاريخ الرحلة. تحفظ برضو؟'))return;var b=$('#fsave');b.disabled=true;b.innerHTML='<span class="spin"></span>';
  var body={type:F.type,id:F.entry?F.entry.id:undefined,date:$('#fd').value,bookingId:$('#fb')?$('#fb').value:null,cash:num('#fc'),insta:num('#fi'),captain:num('#fr'),sailor:num('#fs'),expenses:exs(),note:$('#fn').value,img:F.img||null};
  try{var j=await api('/api/captain',body);if(!j.ok)throw j;$('#sh').classList.remove('on');if(F.type=='trip'||F.type=='expense')TAB='done';await load();toast('اتحفظ ✓ — هتلاقيها في «اتقفلت»')}catch(e){b.disabled=false;b.textContent='✓ حفظ';$('#ferr').innerHTML='<div class="alert">ما اتحفظش: '+esc(e&&e.error=='settled'?'الحساب ده اتقفل خلاص':(e&&e.error)||'جرّب تاني')+'</div>'}}
 function openEntry(id){var e=(D.open||[]).concat(D.ledger).find(function(x){return x.id==id});if(!e)return;var cap=D.me.role=='captain';
