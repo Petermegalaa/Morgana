@@ -50,8 +50,11 @@ export async function syncLedger(env, changed) {
     imgName: e.img ? `${e.date} ${e.bookingId && bookings[e.bookingId] ? bookings[e.bookingId].name : (e.type === 'expense' ? 'مصروف' : 'رحلة')} ${e.img}.jpg` : '',
     note: e.type === 'handover' ? ['لـ ' + (e.to || 'Peter'), M[e.method], e.note].filter(Boolean).join(' · ') : e.note})));
   // company expenses (from the WhatsApp group) → Daily Rental rows only, shaped like an expense-only day
-  const company = (await listCompany(env)).map(c => ({id: c.id, date: c.date, type: 'expense', bookingId: null, cash: 0, insta: 0, captain: 0, sailor: 0,
-    expenses: [{cat: c.cat, amount: c.amount, note: c.label}], note: [c.note, 'مصروف شركة'].filter(Boolean).join(' · ')}));
+  // an income line (commission Morgana earned on another boat's booking) → price and deposit = amount, no expenses
+  const company = (await listCompany(env)).map(c => c.cat === 'income'
+    ? {id: c.id, date: c.date, type: 'income', bookingId: null, cash: 0, insta: c.amount, income: c.amount, captain: 0, sailor: 0, expenses: [], note: [c.label, c.note].filter(Boolean).join(' · ')}
+    : {id: c.id, date: c.date, type: 'expense', bookingId: null, cash: 0, insta: 0, captain: 0, sailor: 0,
+      expenses: [{cat: c.cat, amount: c.amount, note: c.label}], note: [c.note, 'مصروف شركة'].filter(Boolean).join(' · ')});
   return post(h, {kind: 'ledger', ledger: list, bookings, company}, env);
 }
 export async function pingSheet(env) { const h = await hook(env); if (!h) return {error: 'no_url'}; return post(h, {kind: 'ping'}, env); }
