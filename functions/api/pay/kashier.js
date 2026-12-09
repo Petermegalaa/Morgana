@@ -1,5 +1,6 @@
 // GET /api/pay/kashier?id=..&tok=..&lang=ar|en → sends the customer to Kashier's checkout for the full amount still due.
 import {checkoutUrl, kashierReady} from '../../_kashier.js';
+import {holds, clash} from '../../_bk.js';
 export async function onRequestGet({request, env}) {
   const u = new URL(request.url), id = u.searchParams.get('id') || '', tok = u.searchParams.get('tok') || '';
   if (!kashierReady(env)) return new Response('Card payment is not set up yet', {status: 503});
@@ -8,6 +9,14 @@ export async function onRequestGet({request, env}) {
   const b = raw && JSON.parse(raw);
   if (!b || b.tok !== tok) return new Response('Not found', {status: 404});
   if (b.status !== 'pending') return Response.redirect(`${u.origin}/invoice/${b.id}/${b.tok}`, 302);
+  // the 15-minute hold ran out: pay only if the day is still free (and hold it again); otherwise send them back to pick another day
+  if (!holds(b)) {
+    if (await clash(env, b)) {
+      const en = u.searchParams.get('lang') === 'en';
+      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:520px;margin:40px auto;padding:0 16px;text-align:center" dir="${en ? 'ltr' : 'rtl'}"><h2>${en ? 'Sorry, this day was just booked' : 'للأسف اليوم ده اتحجز'}</h2><p>${en ? 'Your 15-minute hold ended before payment. Please pick another day.' : 'مدة حجز اليوم (ربع ساعة) خلصت قبل الدفع. اختار يوم تاني.'}</p><p><a href="${en ? '/en/book' : '/book'}">${en ? 'Book another day' : 'احجز يوم تاني'}</a></p></body>`, {status: 409, headers: {'content-type': 'text/html; charset=utf-8'}});
+    }
+    b.created = Date.now();
+  }
   const amount = Math.max(1, (b.deposit || b.total) - (b.paid || 0));   // online / payment-link bookings: deposit = full total
   const {url} = await checkoutUrl(env, b, u.origin, amount, u.searchParams.get('lang'));
   b.attempts = (b.attempts || 0) + 1;

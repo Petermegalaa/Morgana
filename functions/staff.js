@@ -129,18 +129,22 @@ function suggest(b){ // returns [price, note] — Morgana price list; others are
  return [0,'السعر يتكتب بالإيد للرحلة دي']}
 // The three bookable periods of a day: 6 AM–4 PM, 4–6 PM, 6 PM–6 AM next day
 const SLOTS=[['day','06:00','16:00',0,'صباحي','6ص–4م'],['sunset','16:00','18:00',0,'غروب','4–6م'],['night6','18:00','06:00',1,'مسائي','6م–6ص']];
+// same rule as the server: an unpaid website request stops holding the day after 15 minutes
+const held=b=>b.status=='confirmed'||(b.status=='pending'&&(b.receipt||b.source!='الموقع'||Date.now()-b.created<9e5));
+const unpaid=b=>b.status=='pending'&&!held(b);
 function slots(f,s){return '<div class="sl">'+SLOTS.map(([k,a,z,nx,lab,tm])=>{const from=s+'T'+a,to=addD(s,nx)+'T'+z;
- const by=LIST.find(b=>b.boat==f&&b.status!='cancelled'&&b.start<to&&from<b.end);
+ const by=LIST.find(b=>b.boat==f&&held(b)&&b.start<to&&from<b.end);
  if(!by)return '<button class="free" data-slot="'+k+'" data-d="'+s+'" title="'+lab+' '+tm+' — متاح، دوس عشان تحجز"><b>'+lab+'</b><i>'+tm+'</i></button>';
  return '<button class="busy'+(by.status=='pending'?' p':'')+'" data-id="'+by.id+'" title="'+lab+' '+tm+' — محجوز · '+fmt(by.total)+' ج"><b>'+lab+'</b><i>'+(by.start>=from&&by.start<to?fmt(by.total)+' ج':'محجوز')+'</i></button>'}).join('')+
- (LIST.some(b=>b.boat==f&&b.status=='cancelled'&&b.date==s)?'<button class="xc" data-id="'+LIST.find(b=>b.boat==f&&b.status=='cancelled'&&b.date==s).id+'">ملغي</button>':'')+'</div>'}
+ (LIST.some(b=>b.boat==f&&b.status=='cancelled'&&b.date==s)?'<button class="xc" data-id="'+LIST.find(b=>b.boat==f&&b.status=='cancelled'&&b.date==s).id+'">ملغي</button>':'')+
+ (LIST.some(b=>b.boat==f&&unpaid(b)&&b.date==s)?'<button class="xc" data-id="'+LIST.find(b=>b.boat==f&&unpaid(b)&&b.date==s).id+'" title="حجز من الموقع ما اتدفعش — اليوم متاح">ما دفعش</button>':'')+'</div>'}
 function render(){const y=cur.getFullYear(),m=cur.getMonth(),f=BOAT;$('#tabs').innerHTML=CFG.boats.map(b=>'<button class="'+b.id+(b.id==f?' on':'')+'" data-boat="'+b.id+'">'+b.name+'<small>'+b.cap+' فرد</small></button>').join('');$('#mon').textContent=AR_M[m]+' '+y;
  const first=new Date(y,m,1),start=new Date(first);start.setDate(1-first.getDay());const today=ymd(new Date());let h=AR_D.map(d=>'<div class="dow">'+d+'</div>').join('');
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);
   const items=LIST.filter(b=>b.boat==f&&b.start.slice(0,10)<=s&&b.end.slice(0,10)>=s&&!(b.end.slice(0,10)==s&&b.end.slice(11)<='08:00'&&b.start.slice(0,10)!=s));
   h+='<div class="day'+(d.getMonth()!=m?' out':'')+(s==today?' today':'')+'"><div class="n"><span>'+d.getDate()+'</span><button data-new="'+s+'" title="حجز جديد">+</button></div>'+slots(f,s)+'</div>'}
  $('#cal').innerHTML=h;
- const up=LIST.filter(b=>b.status!='cancelled'&&b.end.slice(0,10)>=today&&b.boat==f);
+ const up=LIST.filter(b=>b.status!='cancelled'&&!unpaid(b)&&b.end.slice(0,10)>=today&&b.boat==f);
  $('#up').innerHTML=up.map(b=>{const rest=b.total-b.paid;return '<div class="row" data-id="'+b.id+'"><b>'+b.date.split('-').reverse().join('/')+'</b><span>'+boat(b.boat).name+'</span><span>'+tripLab(b,'ar')+'</span><span>'+esc(b.name)+'</span><span class="s">'+loc(b.phone)+'</span><span class="tag'+(rest?' due':'')+'">'+(b.status=='pending'?'⏳ مستني عربون'+(b.receipt?' · رفع التحويل':''):rest?'باقي '+fmt(rest):'مدفوع بالكامل')+'</span><span class="s">'+esc(b.by||'')+'</span></div>'}).join('')||'<p class="hint">مفيش حجوزات جاية.</p>'}
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 document.addEventListener('click',e=>{const t=e.target.closest('[data-boat]');if(t){BOAT=t.dataset.boat;try{localStorage.setItem('mb',BOAT)}catch(x){}return render()}const n=e.target.closest('[data-new]');if(n)return openEdit(null,n.dataset.new);const sl=e.target.closest('[data-slot]');if(sl){openEdit(null,sl.dataset.d);F.trip.value=sl.dataset.slot;applyPreset();return}const c=e.target.closest('[data-id]');if(c)openView(c.dataset.id)});
