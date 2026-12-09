@@ -203,6 +203,7 @@ const CX={fuel:'بنزين',oil:'زيت',maint:'صيانة',license:'ترخيص 
 function cxCat(l){const m=[['fuel',/بنز|سولار|fuel|جاز/],['oil',/زيت|oil/],['bait',/طعم|bait/],['rods',/سنان|سنار/],['food',/أكل|اكل|وجب|food/],['license',/ترخيص|رخص/],['permit',/تصر|مخابرات/],['taxi',/تاكس|تكس|مواصل|اوبر|uber/],['tips',/تيب|بقشيش/],['maint',/صيان|تصليح|قطع\s*غيار|ميكانيك|كهربا|بطاري|موتور/],['ice',/تلج|ثلج/]];for(const [k,r] of m)if(r.test(l))return k;return 'other'}
 function waHead(l){let m=l.match(/^\[?\s*(\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s*m\.?|ص|م)?)\s*,?\s*(\d{1,2})\/(\d{1,2})\/(\d{2,4})\s*\]\s*([^:]{1,60}):\s*(.*)$/i);
  if(!m){const n=l.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4}),?\s*(\d{1,2}:\d{2}\s*(?:[ap]\.?\s*m\.?|ص|م)?)\s*-\s*([^:]{1,60}):\s*(.*)$/i);if(n)m=[n[0],n[4],n[1],n[2],n[3],n[5],n[6]]}
+ if(!m){const q=l.match(/^\[\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*,\s*(\d{1,2}:\d{2}(?::\d{2})?\s*(?:[ap]\.?\s*m\.?|ص|م)?)\s*\]\s*([^:]{1,60}):\s*(.*)$/i);if(q)m=[q[0],q[4],q[2],q[1],q[3]||String(new Date().getFullYear()),q[5],q[6]]}
  if(!m)return null;let y=+m[4];if(y<100)y+=2000;return {date:y+'-'+String(m[3]).padStart(2,'0')+'-'+String(m[2]).padStart(2,'0'),text:m[6]}}
 function expLine(l){const t=l.replace(/@/g,'').trim();if(!t||t.length>120)return null;
  if(/رسال|تا?[أا]?كيد|الحجز|بدفع|اصل|متبقي|عمول|افراد|أفراد|فرد|اشخاص|سنان|اطباق|أطباق|سنوركل|نضار|وجب[هة]\s*(بحري|سمك)|[اإأ]لغ|ملغ|كنسل|cancel|استرد|استرجاع|عربون|refund|reservation|من\s*\d{1,2}\s*(ص|م|:)|morgana|portofino|coquette|مرجان|موبايل|mobile/i.test(t))return null;
