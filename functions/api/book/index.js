@@ -36,7 +36,8 @@ export async function onRequestPost({request, env, waitUntil}) {
     id: rid(10), tok: rid(14), created: Date.now(), by: 'الموقع', source: 'الموقع', status: 'pending',
     boat, trip: q.h24 ? 'h24m' : body.trip === 'sunset' ? 'sunset' : 'day', kind: q.fishing ? 'fishing' : 'outing',
     start: q.start, end: q.end, date, name, phone, phone2: normPhone(body.phone2) || '', guests,
-    total: q.total, paid: 0, deposit: q.deposit, captain: '', lang: body.lang === 'en' ? 'en' : 'both', holiday,
+    total: q.total, paid: 0, deposit: q.total,   // online bookings pay the full amount
+    captain: '', lang: body.lang === 'en' ? 'en' : 'both', holiday,
     note: clean(body.note, 300),
     items: q.items.map(i => ({...i, ar: ITEM_LABEL[i.k].ar, en: ITEM_LABEL[i.k].en})),
   };
