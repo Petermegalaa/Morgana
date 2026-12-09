@@ -17,9 +17,9 @@ const T = {
     s3: 'بياناتك', name: 'الاسم', phone: 'رقم الموبايل (واتساب)', phone2: 'رقم تاني (اختياري)', note: 'ملاحظات (اختياري)',
     sum: 'ملخص الحجز', total: 'الإجمالي', dep: 'العربون (نص المبلغ)', rest: 'الباقي يوم الرحلة', cur: 'جنيه',
     go: 'كمّل للدفع', free: 'اليوم ده متاح ✓', busy: 'اليوم ده محجوز، اختار يوم تاني', pick: 'اختار يوم عشان نشوف المتاح',
-    pay: 'ادفع العربون', payTxt: 'حجزك اتسجل برقم', payHow: 'حوّل العربون بانستاباي من الزرار ده، وبعدين ارفع صورة التحويل هنا. أول ما نتأكد من التحويل هنبعتلك تأكيد الحجز على واتساب.',
+    pay: 'ادفع العربون', payTxt: 'حجزك اتسجل برقم', payHow: 'ادفع العربون بالكارت أو المحفظة من الزرار ده. أول ما الدفع يتم، حجزك بيتأكد على طول والفاتورة بتتحدّث.',
     ipn: 'ادفع بانستاباي', card: '💳 ادفع العربون بالكارت أو المحفظة', or: 'أو حوّل بانستاباي وارفع صورة التحويل:', up: 'ارفع صورة التحويل', upd: 'استلمنا صورة التحويل ✓ هنراجعها ونأكدلك الحجز على واتساب قريب.', okc: '✅ تم تأكيد حجزك! وصلنا {x} جنيه، والفاتورة اتحدّثت.', rej: '❌ صورة التحويل دي مش مقبولة:', why: {unread: 'مقدرناش نقرا الصورة. ارفع سكرين شوت واضح لصفحة نجاح التحويل من انستاباي.', status: 'التحويل في الصورة مش ناجح، لازم يكون مكتوب Transaction Successful.', payee: 'التحويل مش لحساب Morgana على انستاباي.', date: 'التحويل ده اتعمل قبل وقت الحجز. ارفع صورة تحويل جديد اتعمل بعد ما حجزت.', used: 'صورة التحويل دي اتستخدمت قبل كده.', tail: 'لو متأكد إن التحويل صح، ابعتلنا على واتساب.'}, short: 'المبلغ اللي حولته غير كافي، يجب تحويل نصف قيمة الحجز. حوّل الباقي {n} جنيه وارفع صورة التحويل التانية من نفس الزرار.', wa: 'ابعتلنا على واتساب', inv: 'شوف فاتورة الحجز',
-    hold: 'اليوم محجوزلك 24 ساعة لحد ما يوصل التحويل.',
+    hold: 'اليوم محجوزلك ساعة لحد ما تدفع.',
     errs: {date: 'اختار يوم بعد النهارده', name: 'اكتب اسمك', phone: 'رقم الموبايل مش صح', guests: 'عدد الأفراد أكتر من اللي اليخت ياخده', trip: 'الرحلة دي مش متاحة في اليوم ده', taken: 'اليوم ده اتحجز، اختار يوم تاني', limit: 'جربت كتير النهارده، كلمنا على واتساب', slow: 'استنى ثواني وجرب تاني', net: 'حصلت مشكلة، جرب تاني'},
     pol: 'بالدفع أنت موافق على <a href="/refund-policy" target="_blank" rel="noopener">سياسة الإلغاء والاسترجاع</a>: استرجاع كامل خلال ساعتين من الحجز، و50% من العربون لو الإلغاء قبل الرحلة بـ 72 ساعة.',
     note2: 'الإجازات الرسمية بتتحسب بسعر الجمعة. الأسعار بالجنيه المصري، ولايف جاكيت مجانًا.',
@@ -36,9 +36,9 @@ const T = {
     s3: 'Your details', name: 'Name', phone: 'Mobile (WhatsApp)', phone2: 'Second number (optional)', note: 'Notes (optional)',
     sum: 'Booking summary', total: 'Total', dep: 'Deposit (50%)', rest: 'Balance on the day', cur: 'EGP',
     go: 'Continue to payment', free: 'This day is available ✓', busy: 'This day is booked, please pick another', pick: 'Pick a day to check availability',
-    pay: 'Pay the deposit', payTxt: 'Your booking request no.', payHow: 'Send the deposit with InstaPay using the button below, then upload the transfer screenshot here. We confirm your booking on WhatsApp as soon as we see the transfer.',
+    pay: 'Pay the deposit', payTxt: 'Your booking request no.', payHow: 'Pay the deposit by card or wallet with the button below. Your booking is confirmed the moment the payment goes through, and your invoice is updated.',
     ipn: 'Pay with InstaPay', card: '💳 Pay the deposit by card or wallet', or: 'Or transfer with InstaPay and upload the screenshot:', up: 'Upload transfer screenshot', upd: 'Got your transfer screenshot ✓ We will check it and confirm on WhatsApp shortly.', okc: '✅ Your booking is confirmed! We received EGP {x} and your invoice is updated.', rej: '❌ This transfer screenshot was not accepted:', why: {unread: 'We could not read it. Upload a clear screenshot of the InstaPay success page.', status: 'The transfer is not successful; it must say Transaction Successful.', payee: 'The transfer is not to Morgana\'s InstaPay account.', date: 'This transfer was made before your booking. Upload a transfer made after you booked.', used: 'This transfer screenshot was already used.', tail: 'If you are sure the transfer is correct, message us on WhatsApp.'}, short: 'The amount you transferred is not enough; the deposit is half of the booking value. Please transfer the remaining EGP {n} and upload the second screenshot with the same button.', wa: 'Message us on WhatsApp', inv: 'View booking invoice',
-    hold: 'The day is held for you for 24 hours until the transfer arrives.',
+    hold: 'The day is held for you for one hour until you pay.',
     errs: {date: 'Pick a date after today', name: 'Please enter your name', phone: 'Mobile number is not valid', guests: 'Too many guests for this yacht', trip: 'This trip is not available on that day', taken: 'That day was just booked, pick another', limit: 'Too many attempts today, please WhatsApp us', slow: 'Wait a few seconds and try again', net: 'Something went wrong, try again'},
     note2: 'Public holidays are priced as Friday. Prices in Egyptian pounds; life jackets are free.',
     other: 'عربي', otherHref: '/book',
@@ -81,8 +81,7 @@ export async function bookPage(request, env, L) {
 <p class="mini">${t.note2}</p><p class="mini">${t.pol}</p></aside>
 </div>
 <div id="pay" class="payb" hidden><h2>${t.pay}: <span id="pdep"></span></h2><p>${t.payTxt} <b id="pref"></b>. ${t.hold}</p><p>${t.payHow}</p><p class="mini">${t.pol}</p>
-${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.card}</a></p><p class="mini">${t.or}</p>` : ''}<p><a class="btn ${kashierReady(env) ? 'line' : 'coral'}" href="${INSTAPAY}" target="_blank" rel="noopener nofollow">${t.ipn}</a></p>
-<p><label class="btn line" style="cursor:pointer">${t.up}<input type="file" id="rc" accept="image/*" hidden></label></p><p id="rcs" class="mini"></p>
+${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.card}</a></p>` : ''}
 <p><a class="btn line" id="pwa" target="_blank" rel="noopener">${t.wa}</a> <a class="btn line" id="pinv" target="_blank" rel="noopener">${t.inv}</a></p></div>
 </div></section>
 <style>
@@ -153,7 +152,7 @@ $('go').onclick=async function(){$('err').textContent='';var s=state();
  $('pwa').href='https://wa.me/'+WA+'?text='+encodeURIComponent((L==='en'?'Hello, I booked online. Booking no. ':'أهلا، أنا حجزت من الموقع. رقم الحجز ')+j.ref+' – '+s.boat+' – '+s.date+' – '+location.origin+j.invoice);
  if($('pcard'))$('pcard').href='/api/pay/kashier?id='+j.id+'&tok='+j.tok+'&lang='+L;
  $('pay').scrollIntoView({behavior:'smooth'})};
-$('rc').onchange=async function(){var file=this.files[0];if(!file||!BK)return;$('rcs').textContent='…';$('rcs').className='mini';
+if($('rc'))$('rc').onchange=async function(){var file=this.files[0];if(!file||!BK)return;$('rcs').textContent='…';$('rcs').className='mini';
  var img=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
  var blob,qq=.85;do{blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',qq)});qq-=.15}while(blob.size>1100000&&qq>.3);
  var r=await fetch('/api/book/receipt?id='+BK.id+'&tok='+BK.tok,{method:'POST',headers:{'content-type':'image/jpeg'},body:blob});var j=await r.json().catch(function(){return{}});

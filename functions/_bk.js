@@ -66,5 +66,6 @@ export async function clash(env, b) {
   return near.find(x => x.id !== b.id && holds(x) && x.boat === b.boat && x.start < b.end && b.start < x.end) || null;
 }
 
-// Does this booking block the boat? Unpaid website requests stop holding the slot after 24 h with no receipt.
-export const holds = x => x.status === 'confirmed' || (x.status === 'pending' && (x.receipt || Date.now() - x.created < 86400000));
+// Does this booking block the boat? An unpaid website request holds the slot for 1 hour (card payment only);
+// a staff booking waiting for its card-payment link holds it for 24 h.
+export const holds = x => x.status === 'confirmed' || (x.status === 'pending' && (x.receipt || Date.now() - x.created < (x.source === 'الموقع' ? 3600000 : 86400000)));
