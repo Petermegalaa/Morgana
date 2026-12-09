@@ -1,4 +1,5 @@
 import {syncBookings} from '../../_sheet.js';
+import {notifyStaff, bookingNote} from '../../_push.js';
 import {json, rid} from '../../_lib.js';
 import {who, deny, clash} from '../../_bk.js';
 import {shape} from './index.js';
@@ -18,6 +19,7 @@ export async function onRequestPost({request, env, params, waitUntil}) {
     if (b.status === 'confirmed') { const c = await clash(env, b); if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409); }
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
     waitUntil(syncBookings(env, [b]));
+    if (body.action === 'cancel') waitUntil(notifyStaff(env, bookingNote(b, 'cancel', me.name), me.name));
     return json({ok: true, booking: b});
   }
   if (body.action === 'confirm') {

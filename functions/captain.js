@@ -59,7 +59,7 @@ async function api(p,b,raw){var o={headers:{'x-key':K}};if(b!==undefined){o.meth
 function login(){document.getElementById('app').innerHTML='<div class="login card"><b>Morgana · الريس</b><p class="mute">اكتب المفتاح اللي اتبعتلك (مرة واحدة بس على الموبايل ده).</p><div class="f"><input id="lk" dir="ltr" autocomplete="off"></div><button class="b p" id="lgo">دخول</button></div>';
  $('#lgo').onclick=function(){K=$('#lk').value.trim();localStorage.setItem('mk',K);load()}}
 async function load(){if(!K)return login();D=await api('/api/captain');render();keepKey();if(PUSHOK&&Notification.permission=='granted')enablePush(true)}
-function keepKey(){try{caches.open('capk').then(function(c){c.put('/captain/_k',new Response(K))})}catch(e){}}
+function keepKey(){try{caches.open('kcaptain').then(function(c){c.put('/captain/_k',new Response(K))})}catch(e){}}
 var PUSHOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pushBar(){if(!PUSHOK){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!STANDALONE?'<div class="card mute">🔔 عشان توصلك تنبيهات الرحلات على الآيفون، لازم تنزّل التطبيق الأول (فوق) وتفتحه من الشاشة الرئيسية.</div>':''}
  if(Notification.permission=='granted')return '';if(Notification.permission=='denied')return '<div class="card mute">🔔 التنبيهات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← Morgana ← الإشعارات.</div>';

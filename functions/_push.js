@@ -99,3 +99,23 @@ export async function notifyDue(env, force = false) {
   }
   return {sent, subs: subs.length};
 }
+
+// ---- staff app: a notification to every staff member's phone for each new / paid-online / cancelled booking
+const dm = d => { const x = new Date(d + 'T12:00:00Z'); return DAYS[x.getUTCDay()] + ' ' + x.getUTCDate() + '/' + (x.getUTCMonth() + 1); };
+export function bookingNote(b, kind, by) {
+  const head = {new: '🆕 حجز جديد', paid: '💳 حجز أونلاين اتدفع', cancel: '❌ حجز اتلغى', web: '🌐 حجز من الموقع مستني الدفع'}[kind] || '📅 حجز';
+  return {t: Date.now(), tag: 'bk-' + b.id + '-' + kind,
+    title: RLM + head + ' · ' + iso(BOAT[b.boat] || b.boat),
+    body: RLM + `${dm(b.date)} · من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(b.name || '')}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' ج' : ''}${by ? ' · سجّله ' + iso(by) : ''}`};
+}
+export async function notifyStaff(env, item, except) {
+  try {
+    const cfg = await getCfg(env), byName = Object.fromEntries(cfg.staff.map(s => [s.name, s]));
+    for (const r of await listSubs(env)) {
+      const s = byName[r.name];
+      if (!r.subs.length || r.name === except || (s && s.role === 'captain')) continue;
+      if (!s && r.role === 'captain') continue;
+      await deliver(env, r, item);
+    }
+  } catch (e) {}
+}
