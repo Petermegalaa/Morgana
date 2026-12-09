@@ -3,6 +3,7 @@ import {who, deny, listBookings, clash, getCfg} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
 import {EXTRAS} from '../../_price.js';
 import {syncBookings} from '../../_sheet.js';
+import {notifyStaff, bookingNote} from '../../_push.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 const num = v => Math.max(0, Math.round(Number(String(v ?? '').replace(/[^\d.]/g, '')) || 0));
@@ -57,5 +58,6 @@ export async function onRequestPost({request, env, waitUntil}) {
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
   await env.BOATS.put('bi:' + b.id, b.date);
   waitUntil(syncBookings(env, [b]));
+  if (b.status !== 'cancelled') waitUntil(notifyStaff(env, bookingNote(b, 'new', me.name), me.name));   // staff app: new booking
   return json({ok: true, booking: b});
 }

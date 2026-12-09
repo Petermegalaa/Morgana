@@ -5,6 +5,7 @@ const PAGE = String.raw`<!doctype html>
 <meta name="robots" content="noindex,nofollow">
 <title>حجوزات Morgana</title>
 <link rel="icon" href="/img/favicon.png">
+<link rel="manifest" href="/staff.webmanifest"><meta name="theme-color" content="#0f4c5c"><link rel="apple-touch-icon" href="/img/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--deep:#0B4F63;--coral:#D9583B;--salt:#fff;--ink:#14262c;--mute:#5f6f74;--line:#e3e6e6;--bg:#f5f4f0;--ok:#1f8a5b;--warn:#b7791f}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
@@ -39,6 +40,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div id="login" hidden><h2 style="margin:0">حجوزات Morgana</h2><label>مفتاح الدخول<input id="k" type="password" autocomplete="current-password"></label><button class="pri" id="kgo">دخول</button><p class="err" id="kerr"></p></div>
 <div id="app" hidden>
 <header><h1>حجوزات Morgana</h1><span id="me"></span><a href="/captain" style="color:inherit;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:6px 10px;font-weight:600">📒 الريس والعهدة</a><button id="set" hidden>الإعدادات</button><button id="out">خروج</button></header>
+<div id="appBar" style="display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px"></div>
 <main>
 <div class="tabs" id="tabs"></div>
 <div class="bar"><button id="prev">‹</button><b id="mon"></b><button id="next">›</button><button id="tod">النهارده</button>
@@ -115,7 +117,23 @@ let RECENT={};try{RECENT=JSON.parse(sessionStorage.getItem('rc')||'{}')}catch(e)
 function remember(id,b){RECENT[id]={b,t:Date.now()};try{sessionStorage.setItem('rc',JSON.stringify(RECENT))}catch(e){}}
 function applyRecent(list){const now=Date.now(),m=new Map(list.map(x=>[x.id,x]));for(const[id,r]of Object.entries(RECENT)){if(now-r.t>120000){delete RECENT[id];continue}if(r.b)m.set(id,r.b);else m.delete(id)}return[...m.values()].sort((a,b)=>a.start.localeCompare(b.start))}
 function goTo(b){if(b&&b.boat)BOAT=b.boat;if(b&&b.date){const d=new Date(b.date+'T12:00');cur=new Date(d.getFullYear(),d.getMonth(),1)}}
-async function load(){const a=new Date(cur.getFullYear(),cur.getMonth(),1),from=addD(ymd(a),-7),to=addD(ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0)),45);
+// ---- staff app: install on the phone + a notification for every booking
+var SDEF=null,SSTAND=matchMedia('(display-mode: standalone)').matches||navigator.standalone,SPUSH='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();SDEF=e;appBar()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/staff-sw.js',{scope:'/staff'}).catch(()=>{});
+function sKeep(){try{caches.open('kstaff').then(c=>c.put('/staff/_k',new Response(KEY)))}catch(e){}}
+function u8s(b){const p='='.repeat((4-b.length%4)%4),s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(s.length);for(let i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
+async function sPush(quiet){try{if(!quiet&&await Notification.requestPermission()!='granted'){appBar();return}
+ const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();
+ if(!sub){const k=await api('/api/captain/push');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8s(k.key)})}
+ sKeep();await api('/api/captain/push',{sub:sub.toJSON()});if(!quiet){appBar();alert('🔔 التنبيهات اشتغلت — هيوصلك إشعار مع كل حجز جديد')}}catch(e){if(!quiet)alert('ما عرفتش أفعّل التنبيهات على الجهاز ده')}}
+function appBar(){const el=$('#appBar');if(!el||!KEY)return;let h='';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+ if(!SSTAND)h+=SDEF?'<button type="button" class="dark" id="sInst" style="width:auto">📲 نزّل تطبيق الحجوزات</button>':(ios?'<span class="hint">📲 عشان تنزّل التطبيق: من سفاري دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»</span>':'');
+ if(SPUSH&&Notification.permission=='default')h+='<button type="button" class="dark" id="sPush" style="width:auto">🔔 فعّل تنبيهات الحجوزات</button>';
+ else if(SPUSH&&Notification.permission=='denied')h+='<span class="hint">🔔 التنبيهات مقفولة — افتحها من إعدادات الموبايل</span>';
+ else if(!SPUSH&&ios&&!SSTAND)h+='<span class="hint">🔔 التنبيهات على الآيفون بتشتغل بعد ما تنزّل التطبيق وتفتحه من الشاشة الرئيسية</span>';
+ el.innerHTML=h;el.hidden=!h;const a=$('#sInst');if(a)a.onclick=async()=>{SDEF.prompt();await SDEF.userChoice;SDEF=null;appBar()};const p=$('#sPush');if(p)p.onclick=()=>sPush(false)}
+async function load(){setTimeout(()=>{appBar();sKeep();if(SPUSH&&Notification.permission=='granted')sPush(true)},800);const a=new Date(cur.getFullYear(),cur.getMonth(),1),from=addD(ymd(a),-7),to=addD(ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0)),45);
  const j=await api('/api/bookings?from='+from+'&to='+to);if(j.ver&&j.ver!=='__VER__'&&!document.getElementById('stale')){const d=document.createElement('div');d.id='stale';d.style.cssText='position:sticky;top:0;z-index:99;background:#c2453d;color:#fff;padding:12px;text-align:center;font-weight:700;cursor:pointer';d.textContent='فيه تحديث جديد للصفحة — دوس هنا عشان تعمل ريفرش قبل ما تكمل';d.onclick=()=>location.reload();document.body.prepend(d);$('#pgo').disabled=true}ME=j.me;CFG=j.cfg;LIST=applyRecent(j.list);$('#login').hidden=true;$('#app').hidden=false;$('#me').textContent=ME.name;$('#set').hidden=!ME.admin;
  if(!CFG.boats.some(b=>b.id==BOAT))BOAT=CFG.boats[0].id;render()}
 function season(d){const m=+d.slice(5,7),dd=+d.slice(8,10);return (m>=4&&m<=9)||(m==10&&dd<=15)?'summer':'winter'}
