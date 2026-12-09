@@ -1,5 +1,5 @@
 import {syncBookings} from './_sheet.js';
-import {notifyStaff, bookingNote} from './_push.js';
+import {notifyStaff, notifyCaptains, bookingNote} from './_push.js';
 // Kashier hosted checkout (card / wallet). Needs env.KASHIER_API_KEY (Payment API key) and env.KASHIER_MID.
 // env.KASHIER_MODE = 'live' switches off test mode (default: test).
 import {getCfg} from './_bk.js';
@@ -58,6 +58,8 @@ export async function applyPayment(env, {orderId, transactionId, amount}) {
   b.log = (b.log || []).concat({t: Date.now(), by: 'kashier', a: 'paid', tx, amount: amt});
   await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
   try { await syncBookings(env, [b]); } catch (e) {}
-  await notifyStaff(env, bookingNote(b, 'paid', b.source === 'الموقع' ? '' : b.by));
+  const note = bookingNote(b, 'paid', b.source === 'الموقع' ? '' : b.by);
+  await notifyStaff(env, note);
+  await notifyCaptains(env, {...note, tag: note.tag + '-cap', body: note.body.replace(/ · سجّله .*$/, '')}, b.boat);   // the boat's captain too, right away
   return b;
 }

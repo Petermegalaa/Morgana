@@ -119,3 +119,15 @@ export async function notifyStaff(env, item, except) {
     }
   } catch (e) {}
 }
+
+// the captain(s) of the booking's boat — used when a customer pays online, whatever the trip date
+export async function notifyCaptains(env, item, boat) {
+  try {
+    const cfg = await getCfg(env), byName = Object.fromEntries(cfg.staff.map(s => [s.name, s]));
+    for (const r of await listSubs(env)) {
+      const s = byName[r.name];
+      if (!s || s.role !== 'captain' || !r.subs.length || !(s.boats || ['morgana']).includes(boat)) continue;
+      await deliver(env, r, item);
+    }
+  } catch (e) {}
+}
