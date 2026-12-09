@@ -4,7 +4,7 @@ const PAGE = String.raw`<!doctype html><html lang="ar" dir="rtl"><head><meta cha
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f4c5c"><link rel="manifest" href="/captain.webmanifest"><link rel="apple-touch-icon" href="/img/app-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><title>Morgana · الريس</title>
-<style>
+<style>@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(211,47,47,.55)}50%{box-shadow:0 0 0 8px rgba(211,47,47,0)}}
 :root{--bg:#f3f1ec;--card:#fff;--ink:#14232a;--mute:#6b7c82;--line:#e3dfd6;--sea:#0f4c5c;--ok:#1f8a5b;--warn:#c98a12;--bad:#c2453d;--r:18px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,"Segoe UI",Tahoma,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -63,7 +63,7 @@ function keepKey(){try{caches.open('kcaptain').then(function(c){c.put('/captain/
 var PUSHOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pushBar(){if(!PUSHOK){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!STANDALONE?'<div class="card mute">🔔 عشان توصلك تنبيهات الرحلات على الآيفون، لازم تنزّل التطبيق الأول (فوق) وتفتحه من الشاشة الرئيسية.</div>':''}
  if(Notification.permission=='granted')return '';if(Notification.permission=='denied')return '<div class="card mute">🔔 التنبيهات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← Morgana ← الإشعارات.</div>';
- return '<div class="card" style="background:#fff8e6"><b>🔔 فعّل التنبيهات</b><span class="mute">عشان يجيلك إشعار أول ما يبقى عندك رحلة (قبلها بيومين).</span><button class="b p" id="pushOn">🔔 فعّل التنبيهات · Enable notifications</button></div>'}
+ return '<div class="card" style="background:#fdecea;border:1px solid #f5c2c0"><b>🔔 فعّل التنبيهات · Enable notifications</b><span class="mute">عشان يجيلك إشعار أول ما يبقى عندك رحلة (قبلها بيومين). · Get a notification for every trip.</span><button class="b" id="pushOn" style="background:#d32f2f;color:#fff;border:0;font-weight:700;animation:pulse 1.6s infinite">🔔 فعّل التنبيهات · Enable notifications</button></div>'}
 function u8(b){var p='='.repeat((4-b.length%4)%4),s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 async function enablePush(quiet){try{if(!quiet){var p=await Notification.requestPermission();if(p!='granted'){render();return}}
  var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();
@@ -193,7 +193,7 @@ var DEFER=null;window.addEventListener('beforeinstallprompt',function(e){e.preve
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/captain-sw.js',{scope:'/captain'}).catch(function(){});
 var STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 function installBar(){if(STANDALONE)return '';var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
- return '<div class="card" id="instCard" style="background:#e9f3f5"><b>📲 نزّل التطبيق على موبايلك</b>'+(ios?'<span class="mute">من سفاري: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».</span>':'<button class="b p" id="inst"'+(DEFER?'':' hidden')+'>تثبيت التطبيق</button><span class="mute" id="instHint">'+(DEFER?'':'لو الزرار مش ظاهر: من قايمة كروم ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')+'</span>')+'</div>'}
+ return '<div class="card" id="instCard" style="background:#e9f3f5"><b>📲 نزّل التطبيق على موبايلك · Install the app</b>'+(ios?'<span class="mute">من سفاري: دوس زرار المشاركة ⬆️ وبعدين «إضافة إلى الشاشة الرئيسية».</span>':'<button class="b p" id="inst"'+(DEFER?'':' hidden')+'>تثبيت التطبيق · Install</button><span class="mute" id="instHint">'+(DEFER?'':'لو الزرار مش ظاهر: من قايمة كروم ⋮ اختار «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».')+'</span>')+'</div>'}
 document.addEventListener('click',async function(e){if(e.target&&e.target.id=='inst'&&DEFER){DEFER.prompt();var r=await DEFER.userChoice;DEFER=null;if(r.outcome=='accepted'){var c=document.getElementById('instCard');if(c)c.remove()}}});
 load().catch(function(){});
 </script></body></html>`;
