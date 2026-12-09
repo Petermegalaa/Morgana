@@ -65,7 +65,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div class="g2"><label>اسم العميل<input name="name" required></label><label>موبايل العميل<input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label></div>
 <div class="g2"><label>موبايل تاني (اختياري)<input name="phone2" inputmode="tel"></label><label>الريس<select name="captain" id="fcap"><option value="">—</option></select></label></div>
 <div class="g3"><label>السعر الإجمالي<input name="total" id="ftotal" inputmode="numeric" required></label><label>العربون المدفوع<input name="paid" id="fpaid" inputmode="numeric"></label><label>لغة الرسالة<select name="lang"><option value="both">عربي + English</option><option value="ar">عربي</option><option value="en">English</option></select></label></div>
-<label id="fpendL" style="font-size:.9rem"><span><input type="checkbox" name="pending" id="fpend"> العميل لسه ما دفعش — هبعتله لينك يدفع المبلغ كله بالكارت</span></label>
+<label id="fpendL" for="fpend" style="display:flex;align-items:center;gap:12px;border:2px dashed #d9553b;background:#fff4f0;border-radius:14px;padding:12px 14px;cursor:pointer;margin:6px 0"><input type="checkbox" name="pending" id="fpend" style="width:26px;height:26px;min-width:26px;margin:0;accent-color:#d9553b"><span><b style="color:#b3401f">💳 اعمل لينك دفع بالكارت · Card payment link</b><br><span class="hint" style="margin:0">علّم هنا لو العميل لسه ما دفعش — بعد الحفظ هتلاقي لينك الدفع (المبلغ كله) تبعته له على واتساب</span></span></label>
 <p class="hint" id="fhint"></p>
 <div class="g2"><label>الحجز جه منين<select name="source"><option>واتساب</option><option>الموقع</option><option>فيسبوك</option><option>انستجرام</option><option>تليفون</option><option>تاني</option></select></label><label>ملاحظات<input name="note"></label></div>
 <p class="err" id="ferr"></p>
@@ -176,6 +176,7 @@ function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p
 let autoPrice=true;
 const XK=['rod','bait','snorkel','meal_sea','meal_fish'];
 function xUnit(k,date){const s=season(date||'2026-01-01')=='summer';return {rod:s?200:100,bait:s?200:150,snorkel:100,meal_sea:800,meal_fish:350}[k]}
+document.addEventListener('change',e=>{if(e.target&&e.target.id=='fpend'){const on=e.target.checked;$('#fpendL').style.background=on?'#ffe1d6':'#fff4f0';$('#fpendL').style.borderStyle=on?'solid':'dashed';$('#fpaid').closest('label').style.opacity=on?'.35':'';$('#fsave').textContent=on?'حفظ واعمل لينك الدفع 💳':'حفظ وتأكيد الحجز'}});
 function formData(){const fd=Object.fromEntries(new FormData(F));if(fd.pending){fd.pending=true;fd.deposit=fd.total}else delete fd.pending;const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
  const extras={};XK.forEach(k=>{const n=Math.max(0,parseInt(fd['x_'+k])||0);delete fd['x_'+k];if(n)extras[k]=n});
  return {...fd,extras,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
@@ -188,7 +189,7 @@ $('#ftotal').addEventListener('input',()=>{autoPrice=false;$('#fpaid').value=Mat
 function openEdit(b,date){editing=b;fillSelects();F.reset();$('#ferr').textContent='';$('#ft').textContent=b?'تعديل الحجز':'حجز جديد';autoPrice=!b;
  if(b){for(const k of['boat','trip','kind','guests','name','captain','total','paid','lang','source','note','commission'])if(F[k])F[k].value=b[k]||(k=='commission'?'':b[k]??'');F.phone.value=loc(b.phone);F.phone2.value=loc(b.phone2);XK.forEach(k=>F['x_'+k].value=(b.extras&&b.extras[k])||'');$('#fhol').checked=!!b.holiday;F.date.value=b.date;$('#ft1').value=b.start.slice(11);$('#ft2').value=b.end.slice(11);reprice()}
  else{F.boat.value=BOAT;F.date.value=date;F.trip.value='day';applyPreset()}
- $('#fpendL').hidden=!!b;
+ $('#fpendL').hidden=!!b;if($('#fpend')){$('#fpend').checked=false;$('#fpend').dispatchEvent(new Event('change',{bubbles:true}))}
  xLabels();dView.close();dEdit.showModal()}
 F.addEventListener('submit',async e=>{if(e.submitter&&e.submitter.value=='cancel')return;e.preventDefault();await save(false)});
 async function save(force){const b=formData();$('#ferr').textContent='';$('#fsave').disabled=true;
