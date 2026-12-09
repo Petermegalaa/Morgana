@@ -6,7 +6,7 @@ const PAGE = String.raw`<!doctype html>
 <title>حجوزات Morgana</title>
 <link rel="icon" href="/img/favicon.png">
 <link rel="manifest" href="/staff.webmanifest"><meta name="theme-color" content="#0f4c5c"><link rel="apple-touch-icon" href="/img/app-192.png"><meta name="apple-mobile-web-app-capable" content="yes">
-<style>
+<style>@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(211,47,47,.55)}50%{box-shadow:0 0 0 8px rgba(211,47,47,0)}}
 :root{--deep:#0B4F63;--coral:#D9583B;--salt:#fff;--ink:#14262c;--mute:#5f6f74;--line:#e3e6e6;--bg:#f5f4f0;--ok:#1f8a5b;--warn:#b7791f}
 [hidden]{display:none!important}*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--ink)}
 header{background:var(--deep);color:#fff;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;position:sticky;top:0;z-index:5}
@@ -129,7 +129,7 @@ async function sPush(quiet){try{if(!quiet&&await Notification.requestPermission(
  sKeep();await api('/api/captain/push',{sub:sub.toJSON()});if(!quiet){appBar();alert('🔔 التنبيهات اشتغلت — هيوصلك إشعار مع كل حجز جديد')}}catch(e){if(!quiet)alert('ما عرفتش أفعّل التنبيهات على الجهاز ده')}}
 function appBar(){const el=$('#appBar');if(!el||!KEY)return;let h='';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
  if(!SSTAND)h+=SDEF?'<button type="button" class="dark" id="sInst" style="width:auto">📲 نزّل تطبيق الحجوزات · Install app</button>':(ios?'<span class="hint">📲 عشان تنزّل التطبيق: من سفاري دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»</span>':'');
- if(SPUSH&&Notification.permission=='default')h+='<button type="button" class="dark" id="sPush" style="width:auto">🔔 فعّل تنبيهات الحجوزات · Enable notifications</button>';
+ if(SPUSH&&Notification.permission=='default')h+='<button type="button" id="sPush" style="width:auto;background:#d32f2f;color:#fff;border:0;font-weight:700;animation:pulse 1.6s infinite">🔔 فعّل تنبيهات الحجوزات · Enable notifications</button>';
  else if(SPUSH&&Notification.permission=='denied')h+='<span class="hint">🔔 التنبيهات مقفولة — افتحها من إعدادات الموبايل</span>';
  else if(!SPUSH&&ios&&!SSTAND)h+='<span class="hint">🔔 التنبيهات على الآيفون بتشتغل بعد ما تنزّل التطبيق وتفتحه من الشاشة الرئيسية</span>';
  el.innerHTML=h;el.hidden=!h;const a=$('#sInst');if(a)a.onclick=async()=>{SDEF.prompt();await SDEF.userChoice;SDEF=null;appBar()};const p=$('#sPush');if(p)p.onclick=()=>sPush(false)}
