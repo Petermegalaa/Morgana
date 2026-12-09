@@ -73,6 +73,10 @@ const BOAT = {morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette
 const hm = s => { const h = +s.slice(11, 13), m = s.slice(14, 16); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + ' ' + (h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : h < 18 ? 'العصر' : h < 20 ? 'المغرب' : 'بالليل'); };
 // Arabic text with English names: start right-to-left and isolate the English parts so numbers don't jump around
 const RLM = '\u200F', iso = t => '\u2068' + t + '\u2069';
+// English line under the Arabic one (every notification is in both languages)
+const LRM = '\u200E', DAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const hmEn = s => { const h = +s.slice(11, 13), m = s.slice(14, 16); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' AM' : ' PM'); };
+const dmEn = d => { const x = new Date(d + 'T12:00:00Z'); return DAYS_EN[x.getUTCDay()] + ' ' + x.getUTCDate() + '/' + (x.getUTCMonth() + 1); };
 
 // Bookings from today to 2 days ahead → one notification per booking per person, sent right away at any hour.
 export async function notifyDue(env, force = false) {
@@ -93,8 +97,9 @@ export async function notifyDue(env, force = false) {
     const old = await env.BOATS.get(mark);
     const d = new Date(b.date + 'T12:00:00Z'), day = b.date === today ? 'النهارده' : b.date === addDays(today, 1) ? 'بكرة' : 'يوم ' + DAYS[d.getUTCDay()];
     const ok = await deliver(env, rec, {t: Date.now(), tag: b.id,
-      title: RLM + (old ? '🔄 الرحلة اتغيّر ميعادها · ' : '⛵ عندك رحلة ') + day + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1),
-      body: RLM + `من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(BOAT[b.boat] || b.boat)} · ${iso(b.name || '')}${b.guests ? ' · ' + b.guests + ' أفراد' : ''}`});
+      title: RLM + (old ? '🔄 الرحلة اتغيّر ميعادها · ' : '⛵ عندك رحلة ') + day + ' ' + d.getUTCDate() + '/' + (d.getUTCMonth() + 1) + ' · ' + iso(old ? 'Trip time changed' : 'Trip ' + (b.date === today ? 'today' : b.date === addDays(today, 1) ? 'tomorrow' : dmEn(b.date))),
+      body: RLM + `من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(BOAT[b.boat] || b.boat)} · ${iso(b.name || '')}${b.guests ? ' · ' + b.guests + ' أفراد' : ''}` +
+        '\n' + LRM + `${hmEn(b.start)} – ${hmEn(b.end)} · ${BOAT[b.boat] || b.boat} · ${b.name || ''}${b.guests ? ' · ' + b.guests + ' guests' : ''}`});
     if (ok) { await env.BOATS.put(mark, sig, {expirationTtl: 20 * 86400}); sent++; }   // not accepted → tried again next time
   }
   return {sent, subs: subs.length};
@@ -104,9 +109,11 @@ export async function notifyDue(env, force = false) {
 const dm = d => { const x = new Date(d + 'T12:00:00Z'); return DAYS[x.getUTCDay()] + ' ' + x.getUTCDate() + '/' + (x.getUTCMonth() + 1); };
 export function bookingNote(b, kind, by) {
   const head = {new: '🆕 حجز جديد', paid: '💳 حجز أونلاين اتدفع', cancel: '❌ حجز اتلغى', web: '🌐 حجز من الموقع مستني الدفع'}[kind] || '📅 حجز';
+  const headEn = {new: 'New booking', paid: 'Paid online', cancel: 'Booking cancelled', web: 'Website booking awaiting payment'}[kind] || 'Booking';
   return {t: Date.now(), tag: 'bk-' + b.id + '-' + kind,
-    title: RLM + head + ' · ' + iso(BOAT[b.boat] || b.boat),
-    body: RLM + `${dm(b.date)} · من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(b.name || '')}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' ج' : ''}${by ? ' · سجّله ' + iso(by) : ''}`};
+    title: RLM + head + ' · ' + iso(headEn + ' · ' + (BOAT[b.boat] || b.boat)),
+    body: RLM + `${dm(b.date)} · من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(b.name || '')}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' ج' : ''}${by ? ' · سجّله ' + iso(by) : ''}` +
+      '\n' + LRM + `${dmEn(b.date)} · ${hmEn(b.start)} – ${hmEn(b.end)} · ${b.name || ''}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' EGP' : ''}${by ? ' · by ' + by : ''}`};
 }
 export async function notifyStaff(env, item, except) {
   try {

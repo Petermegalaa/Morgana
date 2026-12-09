@@ -128,8 +128,8 @@ async function sPush(quiet){try{if(!quiet&&await Notification.requestPermission(
  if(!sub){const k=await api('/api/captain/push');sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8s(k.key)})}
  sKeep();await api('/api/captain/push',{sub:sub.toJSON()});if(!quiet){appBar();alert('🔔 التنبيهات اشتغلت — هيوصلك إشعار مع كل حجز جديد')}}catch(e){if(!quiet)alert('ما عرفتش أفعّل التنبيهات على الجهاز ده')}}
 function appBar(){const el=$('#appBar');if(!el||!KEY)return;let h='';const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
- if(!SSTAND)h+=SDEF?'<button type="button" class="dark" id="sInst" style="width:auto">📲 نزّل تطبيق الحجوزات</button>':(ios?'<span class="hint">📲 عشان تنزّل التطبيق: من سفاري دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»</span>':'');
- if(SPUSH&&Notification.permission=='default')h+='<button type="button" class="dark" id="sPush" style="width:auto">🔔 فعّل تنبيهات الحجوزات</button>';
+ if(!SSTAND)h+=SDEF?'<button type="button" class="dark" id="sInst" style="width:auto">📲 نزّل تطبيق الحجوزات · Install app</button>':(ios?'<span class="hint">📲 عشان تنزّل التطبيق: من سفاري دوس زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية»</span>':'');
+ if(SPUSH&&Notification.permission=='default')h+='<button type="button" class="dark" id="sPush" style="width:auto">🔔 فعّل تنبيهات الحجوزات · Enable notifications</button>';
  else if(SPUSH&&Notification.permission=='denied')h+='<span class="hint">🔔 التنبيهات مقفولة — افتحها من إعدادات الموبايل</span>';
  else if(!SPUSH&&ios&&!SSTAND)h+='<span class="hint">🔔 التنبيهات على الآيفون بتشتغل بعد ما تنزّل التطبيق وتفتحه من الشاشة الرئيسية</span>';
  el.innerHTML=h;el.hidden=!h;const a=$('#sInst');if(a)a.onclick=async()=>{SDEF.prompt();await SDEF.userChoice;SDEF=null;appBar()};const p=$('#sPush');if(p)p.onclick=()=>sPush(false)}
