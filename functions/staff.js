@@ -129,8 +129,8 @@ function suggest(b){ // returns [price, note] — Morgana price list; others are
  return [0,'السعر يتكتب بالإيد للرحلة دي']}
 // The three bookable periods of a day: 6 AM–4 PM, 4–6 PM, 6 PM–6 AM next day
 const SLOTS=[['day','06:00','16:00',0,'صباحي','6ص–4م'],['sunset','16:00','18:00',0,'غروب','4–6م'],['night6','18:00','06:00',1,'مسائي','6م–6ص']];
-// same rule as the server: an unpaid website request stops holding the day after 15 minutes
-const held=b=>b.status=='confirmed'||(b.status=='pending'&&(b.receipt||b.source!='الموقع'||Date.now()-b.created<9e5));
+// same rule as the server: an unpaid website request stops holding the day after 5 minutes
+const held=b=>b.status=='confirmed'||(b.status=='pending'&&(b.receipt||b.source!='الموقع'||Date.now()-b.created<3e5));
 const unpaid=b=>b.status=='pending'&&!held(b);
 function slots(f,s){return '<div class="sl">'+SLOTS.map(([k,a,z,nx,lab,tm])=>{const from=s+'T'+a,to=addD(s,nx)+'T'+z;
  const by=LIST.find(b=>b.boat==f&&held(b)&&b.start<to&&from<b.end);
