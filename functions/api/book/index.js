@@ -5,6 +5,7 @@ import {json, rid, normPhone, sha256} from '../../_lib.js';
 import {clash, addDays} from '../../_bk.js';
 import {quote, ITEM_LABEL} from '../../_price.js';
 import {getHolidays} from '../../_holidays.js';
+import {staffUnlocked} from '../../_gate.js';
 
 const clean = (s, n) => String(s ?? '').replace(/[<>]/g, '').trim().slice(0, n);
 
@@ -16,7 +17,8 @@ export async function onRequestPost({request, env, waitUntil}) {
   const ipKey = 'bip:' + (await sha256(ip)).slice(0, 16) + ':' + new Date().toISOString().slice(0, 10);
   const n = Number(await env.BOATS.get(ipKey) || 0);
   const LIMIT = new URL(request.url).hostname.endsWith('.pages.dev') ? 50 : 4;   // relaxed on the test copy only
-  if (n >= LIMIT) return json({error: 'limit'}, 429);
+  // staff testing from their own browser (opened /book with their key once) are never limited
+  if (n >= LIMIT && !(await staffUnlocked(request, env))) return json({error: 'limit'}, 429);
 
   const date = clean(body.date, 10), today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
   const bad = [];
