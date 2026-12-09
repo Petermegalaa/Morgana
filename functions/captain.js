@@ -63,7 +63,7 @@ function keepKey(){try{caches.open('kcaptain').then(function(c){c.put('/captain/
 var PUSHOK='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 function pushBar(){if(!PUSHOK){return /iphone|ipad|ipod/i.test(navigator.userAgent)&&!STANDALONE?'<div class="card mute">🔔 عشان توصلك تنبيهات الرحلات على الآيفون، لازم تنزّل التطبيق الأول (فوق) وتفتحه من الشاشة الرئيسية.</div>':''}
  if(Notification.permission=='granted')return '';if(Notification.permission=='denied')return '<div class="card mute">🔔 التنبيهات مقفولة. افتحها من إعدادات الموبايل ← التطبيقات ← Morgana ← الإشعارات.</div>';
- return '<div class="card" style="background:#fff8e6"><b>🔔 فعّل التنبيهات</b><span class="mute">عشان يجيلك إشعار أول ما يبقى عندك رحلة (قبلها بيومين).</span><button class="b p" id="pushOn">فعّل التنبيهات</button></div>'}
+ return '<div class="card" style="background:#fff8e6"><b>🔔 فعّل التنبيهات</b><span class="mute">عشان يجيلك إشعار أول ما يبقى عندك رحلة (قبلها بيومين).</span><button class="b p" id="pushOn">🔔 فعّل التنبيهات · Enable notifications</button></div>'}
 function u8(b){var p='='.repeat((4-b.length%4)%4),s=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')),a=new Uint8Array(s.length);for(var i=0;i<s.length;i++)a[i]=s.charCodeAt(i);return a}
 async function enablePush(quiet){try{if(!quiet){var p=await Notification.requestPermission();if(p!='granted'){render();return}}
  var reg=await navigator.serviceWorker.ready,sub=await reg.pushManager.getSubscription();

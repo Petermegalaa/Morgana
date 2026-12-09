@@ -60,6 +60,6 @@ export async function applyPayment(env, {orderId, transactionId, amount}) {
   try { await syncBookings(env, [b]); } catch (e) {}
   const note = bookingNote(b, 'paid', b.source === 'الموقع' ? '' : b.by);
   await notifyStaff(env, note);
-  await notifyCaptains(env, {...note, tag: note.tag + '-cap', body: note.body.replace(/ · سجّله .*$/, '')}, b.boat);   // the boat's captain too, right away
+  await notifyCaptains(env, {...note, tag: note.tag + '-cap', body: note.body.replace(/ · سجّله [^\n]*/, '').replace(/ · by .*$/, '')}, b.boat);   // the boat's captain too, right away
   return b;
 }
