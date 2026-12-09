@@ -18,6 +18,8 @@ function cookieKey(request) {
   const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)mk=([^;]+)/);
   return m ? decodeURIComponent(m[1]) : '';
 }
+// a staff member who opened the hidden booking page once (cookie) sees the booking links on the live site too
+export async function staffUnlocked(request, env) { const k = cookieKey(request); return !!k && keyOk(env, k); }
 async function notFound(env, request) {
   const r = await env.ASSETS.fetch(new URL('/404', request.url));
   return new Response(r.body, {status: 404, headers: {'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex'}});
