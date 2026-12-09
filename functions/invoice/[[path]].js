@@ -4,14 +4,14 @@ import {getCfg} from '../_bk.js';
 import {EXTRAS, extraUnit, ITEM_LABEL} from '../_price.js';
 
 const T = {
-  ar: {dir: 'rtl', title: 'فاتورة حجز', status: {confirmed: 'مؤكد', cancelled: 'ملغي', pending: 'في انتظار العربون'}, no: 'رقم الحجز', billed: 'باسم', phone: 'موبايل', date: 'ميعاد الرحلة',
-    desc: 'البيان', amount: 'المبلغ (جنيه)', total: 'إجمالي الحجز', paid: 'المدفوع (عربون)', due: 'الباقي يدفع عند الوصول', cur: 'جنيه',
+  ar: {dir: 'rtl', title: 'فاتورة حجز', status: {confirmed: 'مؤكد', cancelled: 'ملغي', pending: 'في انتظار الدفع'}, no: 'رقم الحجز', billed: 'باسم', phone: 'موبايل', date: 'ميعاد الرحلة',
+    desc: 'البيان', amount: 'المبلغ (جنيه)', total: 'إجمالي الحجز', paid: 'المدفوع', due: 'الباقي يدفع عند الوصول', cur: 'جنيه',
     guests: 'عدد الأفراد', marina: 'مكان التحرك', captain: 'الريس', map: 'افتح اللوكيشن على الخريطة',
     notes: 'مهم', n1: 'هاتوا معاكم البطايق أو الباسبورات أو شهادات الميلاد للأطفال (الأصل).', n2: 'ممنوع تمامًا اصطحاب أو تناول الكحوليات على اليخت.', n3: 'المارينا بتفتح الساعة 6 الصبح.', n4: 'مش شامل سعر الرحلة: رسوم دخول مارينا وادي الدوم 40 جنيه للفرد (بتتدفع للمارينا مباشرة)، إيجار الشواية 250 جنيه، سيرفيس الشيف والطاقم لتسوية الأكل 1,000 جنيه.',
     thanks: 'شكرًا لاختياركم Morgana', see: 'مستنيينكم ونتمنالكم يوم جميل.', next: 'تاني يوم', pdf: 'حفظ PDF', img: 'حفظ كصورة / مشاركة',
     days: ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'], months: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
     trip: {day: 'رحلة يوم كامل', night: 'رحلة مسائية', h24: 'رحلة 24 ساعة', sunset: 'رحلة الغروب', custom: 'رحلة'}, fish: 'صيد', outing: 'نزهة', on: 'على يخت'},
-  en: {dir: 'ltr', title: 'Booking invoice', status: {confirmed: 'CONFIRMED', cancelled: 'CANCELLED', pending: 'AWAITING DEPOSIT'}, no: 'Booking no.', billed: 'Billed to', phone: 'Phone', date: 'Booking date',
+  en: {dir: 'ltr', title: 'Booking invoice', status: {confirmed: 'CONFIRMED', cancelled: 'CANCELLED', pending: 'AWAITING PAYMENT'}, no: 'Booking no.', billed: 'Billed to', phone: 'Phone', date: 'Booking date',
     desc: 'Description', amount: 'Amount (EGP)', total: 'Total booking amount', paid: 'Payment received', due: 'Balance due on arrival', cur: 'EGP',
     guests: 'Guests', marina: 'Departure', captain: 'Captain', map: 'Open location in Google Maps',
     notes: 'Important', n1: 'Please bring original national IDs or passports, and birth certificates for children.', n2: 'Alcohol is strictly not allowed on board.', n3: 'The marina opens at 6 AM.', n4: 'Not included in the trip price: Wadi El Dom marina entry fee EGP 40 per person (paid directly to the marina), grill rental EGP 250, chef & crew service for cooking your food EGP 1,000.',
