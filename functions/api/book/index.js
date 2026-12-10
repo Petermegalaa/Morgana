@@ -28,7 +28,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   if (!phone) bad.push('phone');
   const boat = ['morgana', 'portofino2', 'coquette'].includes(body.boat) ? body.boat : 'morgana';
   const holiday = (await getHolidays(env)).includes(date);
-  const q = quote({boat, trip: body.trip, date, holiday, fishing: !!body.fishing, h24: !!body.h24, rods: body.rods, bait: body.bait, snorkel: body.snorkel, meal_sea: body.meal_sea, meal_fish: body.meal_fish});
+  const q = quote({boat, trip: body.trip, ns: body.ns, date, holiday, fishing: !!body.fishing, h24: !!body.h24, rods: body.rods, bait: body.bait, snorkel: body.snorkel, meal_sea: body.meal_sea, meal_fish: body.meal_fish});
   if (!q.ok) bad.push(q.err === 'trip' ? 'trip' : 'date');
   const guests = Math.round(Number(body.guests) || 0);
   if (guests < 1 || (q.cap && guests > q.cap)) bad.push('guests');
@@ -36,7 +36,7 @@ export async function onRequestPost({request, env, waitUntil}) {
 
   const b = {
     id: rid(10), tok: rid(14), created: Date.now(), by: 'الموقع', source: 'الموقع', status: 'pending',
-    boat, trip: q.h24 ? 'h24m' : body.trip === 'sunset' ? 'sunset' : 'day', kind: q.fishing ? 'fishing' : 'outing',
+    boat, trip: q.h24 ? 'h24m' : body.trip === 'sunset' ? 'sunset' : body.trip === 'night' ? 'night' + (+q.start.slice(11, 13) - 12) : 'day', kind: q.fishing ? 'fishing' : 'outing',
     start: q.start, end: q.end, date, name, phone, phone2: normPhone(body.phone2) || '', guests,
     total: q.total, paid: 0, deposit: q.total,   // online bookings pay the full amount
     captain: '', lang: body.lang === 'en' ? 'en' : 'both', holiday,
