@@ -3,7 +3,7 @@
 // o = {boat, trip: 'day'|'sunset', date: 'YYYY-MM-DD', holiday: bool, fishing, h24, rods, bait, snorkel, meal_sea, meal_fish}
 export function quote(o) {
   var P = {
-    morgana: {cap: 10, addons: true, night: true,
+    morgana: {cap: 10, max: 12, extra: 500, addons: true, night: true,
       winter: {day: [3500, 4500, 5500], h24: [2500, 2500, 3500], hours: ['06:00', '17:00']},
       summer: {day: null, sunset: [2000, 2500], hours: ['06:00', '16:00']}},
     portofino2: {cap: 25, addons: false,
@@ -25,9 +25,11 @@ export function quote(o) {
   var ns = '17:00';   // overnight: sails before 5 PM (marina closes), back 6 AM next day; guests arrive 4 PM, so the boat must be free from 4
   var opts = {day: !!(S.day), sunset: !!S.sunset, night: !!(b.night && S.day), h24: !!(S.h24 && b.addons), addons: b.addons, marinaFee: o.boat !== 'morgana'};
   var next = function (s) { var t = new Date(s + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
-  if (!opts[trip]) return {ok: false, err: 'trip', season: season, opts: opts, cap: b.cap};
+  if (!opts[trip]) return {ok: false, err: 'trip', season: season, opts: opts, cap: b.max || b.cap};
   var base = trip === 'sunset' ? S.sunset[fri || sat ? 1 : 0] : (S.day.length === 1 ? S.day[0] : S.day[idx]);   // overnight = same price as the full day
   var add = {snorkel: 100, meal_sea: 800, meal_fish: 350, fishing: 2000, h24: S.h24 ? S.h24[idx] : 0, rod: season === 'summer' ? 200 : 100, bait: season === 'summer' ? 200 : 150};
+  var cap = b.max || b.cap, g = parseInt(o.guests) || 0;
+  if (b.extra && g > b.cap) base += (Math.min(g, cap) - b.cap) * b.extra;   // Morgana takes 11–12 at +500 each, shown as one trip price
   var items = [{k: o.boat + '_' + trip, qty: 1, unit: base, amount: base}];
   var h24 = trip !== 'sunset' && opts.h24 && !!o.h24;   // day 6 AM → 6 AM, or evening 5 PM → 5 PM
   if (b.addons && trip !== 'sunset' && o.fishing) items.push({k: 'fishing', qty: 1, unit: add.fishing, amount: add.fishing});
@@ -45,7 +47,7 @@ export function quote(o) {
   var start = o.date + 'T' + (trip === 'sunset' ? '16:00' : trip === 'night' ? ns : S.hours[0]);
   var ready = trip === 'night' ? o.date + 'T16:00' : null;
   var end = trip === 'night' ? next(o.date) + (h24 ? 'T17:00' : 'T06:00') : h24 ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
-  return {ok: true, season: season, opts: opts, add: add, cap: b.cap, items: items, total: total, deposit: Math.ceil(total / 2), start: start, end: end, ready: ready, h24: h24, fishing: !!(b.addons && trip !== 'sunset' && o.fishing)};
+  return {ok: true, season: season, opts: opts, add: add, items: items, total: total, deposit: Math.ceil(total / 2), cap: cap, start: start, end: end, ready: ready, h24: h24, fishing: !!(b.addons && trip !== 'sunset' && o.fishing)};
 }
 // Unit price of a per-piece extra on a given date (used by the staff board and invoices).
 export const EXTRAS = ['rod', 'bait', 'snorkel', 'meal_sea', 'meal_fish'];

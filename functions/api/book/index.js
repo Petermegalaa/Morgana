@@ -28,7 +28,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   if (!phone) bad.push('phone');
   const boat = ['morgana', 'portofino2', 'coquette'].includes(body.boat) ? body.boat : 'morgana';
   const holiday = (await getHolidays(env)).includes(date);
-  const q = quote({boat, trip: body.trip, ns: body.ns, date, holiday, fishing: !!body.fishing, h24: !!body.h24, rods: body.rods, bait: body.bait, snorkel: body.snorkel, meal_sea: body.meal_sea, meal_fish: body.meal_fish});
+  const q = quote({boat, trip: body.trip, ns: body.ns, guests: body.guests, date, holiday, fishing: !!body.fishing, h24: !!body.h24, rods: body.rods, bait: body.bait, snorkel: body.snorkel, meal_sea: body.meal_sea, meal_fish: body.meal_fish});
   if (!q.ok) bad.push(q.err === 'trip' ? 'trip' : 'date');
   const guests = Math.round(Number(body.guests) || 0);
   if (guests < 1 || (q.cap && guests > q.cap)) bad.push('guests');
