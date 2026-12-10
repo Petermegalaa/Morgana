@@ -112,7 +112,7 @@ const fmt=n=>Number(n||0).toLocaleString('en-US');
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
 const loc=p=>p&&p.startsWith('20')&&p.length==12?'0'+p.slice(2):(p?'+'+p:'');
-const ALLB=()=>CFG.boats.concat((CFG.partners||[]).map(p=>({id:p.id,name:p.name,cap:p.cap,marina:'_p',partner:true,pm:p.marina,pcap:p.captain,pphone:p.phone})));
+const ALLB=()=>CFG.boats.concat((CFG.partners||[]).map(p=>({id:p.id,name:p.name,cap:p.cap,marina:p.marina?'_p':'portrait',partner:true,pm:p.marina,pcap:p.captain,pphone:p.phone})));
 const boat=id=>ALLB().find(b=>b.id==id)||{name:id,marina:'portrait'};
 // partner booking money split: deposit (half) to us, our fixed fee, the partner's part, the rest paid on board
 const pSplit=b=>{const dep=Math.ceil((+b.total||0)/2),fee=b.fee??(CFG.partnerFee??1500);return {dep,fee,toP:Math.max(0,dep-fee),onB:(+b.total||0)-dep}};
@@ -147,6 +147,7 @@ async function load(){setTimeout(()=>{appBar();sKeep();if(SPUSH&&Notification.pe
  if(!ALLB().some(b=>b.id==BOAT))BOAT=CFG.boats[0].id;render()}
 function season(d){const m=+d.slice(5,7),dd=+d.slice(8,10);return (m>=4&&m<=9)||(m==10&&dd<=15)?'summer':'winter'}
 function suggest(b){ // returns [price, note] — Morgana price list; others are typed by hand
+ if(boat(b.boat).partner){const g=+b.guests||0,ex=Math.max(0,Math.min(g,12)-10)*500,[pr,n]=suggest({...b,boat:'morgana'});return pr?[pr+ex,n+' (زي Morgana)'+(ex?' + '+(Math.min(g,12)-10)+' فرد زيادة × 500':'')+(g>12?' · ⚠️ أقصى عدد 12':'')]:[0,n]}
  if(b.boat!='morgana'){const BIG={portofino2:[8000,11000,14000],coquette:[10000,12000,15000]}[b.boat];if(!BIG)return [0,'السعر يتكتب بالإيد للمركب ده'];
   const dw=new Date(b.date+'T12:00').getDay(),i=(dw==5||b.holiday)?2:dw==6?1:0;
   if(season(b.date)=='winter'&&b.trip=='day')return [BIG[i],'سعر الشتاء (6 – 4)'];if(season(b.date)=='summer'&&b.trip=='sunset')return [4000,'رحلة الساعتين صيف'];if(season(b.date)=='summer'&&b.trip=='day'){const W={portofino2:[11000,10000,10000,10000,11000,16500,12000],coquette:[12000,11000,11000,11000,12000,18000,14000]}[b.boat];return [W[(dw==5||b.holiday)?5:dw],'سعر الصيف (6 – 4)']}return [0,'السعر يتكتب بالإيد للرحلة دي']}
@@ -181,7 +182,7 @@ $('#tod').onclick=()=>{cur=new Date();load()};$('#add').onclick=()=>openEdit(nul
 const F=$('#f');
 function fillSelects(){$('#fboat').innerHTML='<optgroup label="مراكبنا">'+CFG.boats.map(b=>'<option value="'+b.id+'">'+b.name+' ('+b.cap+' فرد)</option>').join('')+'</optgroup>'+((CFG.partners||[]).length?'<optgroup label="🤝 مراكب الشركاء">'+CFG.partners.map(b=>'<option value="'+b.id+'">'+esc(b.name)+(b.cap?' ('+b.cap+' فرد)':'')+'</option>').join('')+'</optgroup>':'');
  $('#fcap').innerHTML='<option value="">—</option>'+CFG.captains.map(c=>'<option>'+esc(c.name)+'</option>').join('')}
-function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p[0];$('#ft2').value=($('#ftrip').value=='day'&&($('#fboat').value!='morgana'||season($('#fdate').value||'2026-01-01')=='summer'))?'16:00':p[1]}reprice()}
+function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p[0];$('#ft2').value=($('#ftrip').value=='day'&&(($('#fboat').value!='morgana'&&!boat($('#fboat').value).partner)||season($('#fdate').value||'2026-01-01')=='summer'))?'16:00':p[1]}reprice()}
 let autoPrice=true;
 const XK=['rod','bait','snorkel','meal_sea','meal_fish'];
 function xUnit(k,date){const s=season(date||'2026-01-01')=='summer';return {rod:s?200:100,bait:s?200:150,snorkel:100,meal_sea:800,meal_fish:350}[k]}
@@ -200,6 +201,7 @@ function xSum(b){return XK.reduce((a,k)=>a+(b.extras[k]||0)*xUnit(k,b.date),0)}
 function xLabels(){const d=$('#fdate').value;XK.forEach(k=>{$('#xp_'+k).textContent=xUnit(k,d)+' ج'})}
 function reprice(){partBox();xLabels();const b=formData();let[p,n]=suggest(b);const x=xSum(b);if(x){n+=' + إضافات '+fmt(x);if(p)p+=x}$('#fhint').textContent=n+(p?' · المقترح '+fmt(p)+' · العربون نص المبلغ':(x?' (ضيفهم على السعر)':''));if(p&&autoPrice){$('#ftotal').value=p;$('#fpaid').value=p/2}}
 document.querySelectorAll('.xin').forEach(i=>i.addEventListener('input',reprice));
+F.guests.addEventListener('input',()=>{if(boat($('#fboat').value).partner)reprice();else partBox()});
 ['#fkind','#fhol'].forEach(s=>$(s).addEventListener('change',reprice));['#fboat','#fdate'].forEach(s=>$(s).addEventListener('change',applyPreset));$('#ftrip').addEventListener('change',applyPreset);
 $('#ftotal').addEventListener('input',()=>{autoPrice=false;$('#fpaid').value=Math.round(($('#ftotal').value||0)/2)});
 function openEdit(b,date){editing=b;fillSelects();F.reset();$('#ferr').textContent='';$('#ft').textContent=b?'تعديل الحجز':'حجز جديد';autoPrice=!b;
@@ -384,7 +386,7 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
  if(bt.partner){const sp=pSplit(b),ph=[loc(b.phone),loc(b.phone2)].filter(Boolean).join(' / ');
   $('#vinfo').textContent+=' · 🤝 مركب شريك · عربون لينا '+fmt(sp.dep)+' (اتدفع '+fmt(b.paid)+') · عمولتنا '+fmt(sp.fee)+' · للشريك '+fmt(sp.toP)+' · على المركب '+fmt(sp.onB)+(b.partnerPaid?' · ✓ اتحاسب الشريك':'');
   const msg='حجز من Morgana ⛵\n'+bt.name+'\n'+AR_D[new Date(b.date+'T12:00').getDay()]+' '+b.date.split('-').reverse().map(Number).join('/')+'\nمن '+hl(b.start.slice(11),'ar')+' الي '+hl(b.end.slice(11),'ar')+'\n'+tripLab(b,'ar')+(b.guests?'\n'+b.guests+' أفراد':'')+'\n\nالعميل: '+b.name+'\n'+ph+'\n\nالإجمالي '+fmt(b.total)+' · يتحصّل على المركب '+fmt(sp.onB)+' ج';
-  $('#wK').hidden=!bt.pphone;if(bt.pphone){$('#wK').href=wa(bt.pphone,msg);$('#wK').querySelector('button').textContent='📤 ابعت للريس بتاع '+bt.name}}
+  $('#wK').hidden=false;$('#wK').href=wa(bt.pphone||'',msg);$('#wK').querySelector('button').textContent='📤 ابعت للريس بتاع '+bt.name}
  else{const kb=$('#wK').querySelector('button');if(kb&&kb.dataset.t)kb.textContent=kb.dataset.t}
  $('#vcx').textContent=b.status=='cancelled'?'رجّع الحجز':'إلغاء الحجز';$('#vdel').hidden=!ME.admin;$('#verr').textContent='';
  const pe=b.status=='pending';$('#vpend').hidden=!pe;if(pe){const dep=(b.deposit||b.total)-(b.paid||0);$('#vpayw').href=wa(b.phone,(b.lang=='en'?'Hello '+b.name+', to confirm your Morgana booking please pay ('+fmt(dep)+' EGP) by card here:\n':'أهلا '+b.name+'، لتأكيد حجزك مع Morgana ادفع قيمة الحجز ('+fmt(dep)+' ج) بالكارت من هنا:\n')+payUrl(b))}$('#vrcs').innerHTML='';
@@ -408,13 +410,13 @@ function capRow(c){return '<div class="g2" style="margin-bottom:6px"><input clas
 let SINFO=[];
 async function staffList(){const j=await api('/api/booking-settings',{action:'staff_info'});SINFO=j.staff||[];
  $('#stf').innerHTML=SINFO.map(s=>{const cap=s.role=='captain';
-  const bsel=cap?'<select data-cb="'+esc(s.name)+'" style="width:auto;max-width:9.5em" title="مركب الريس">'+CFG.boats.map(b=>'<option value="'+b.id+'"'+((s.boats||['morgana'])[0]==b.id?' selected':'')+'>⛵ '+esc(b.name)+'</option>').join('')+'</select>':'';
+  const bsel=cap?'<select data-cb="'+esc(s.name)+'" style="width:auto;max-width:9.5em" title="مركب الريس">'+ALLB().map(b=>'<option value="'+b.id+'"'+((s.boats||['morgana'])[0]==b.id?' selected':'')+'>⛵ '+esc(b.name)+'</option>').join('')+'</select>':'';
   const cp=cap?(s.link?'<button type="button" title="نسخ لينك التطبيق" data-cl="'+esc(s.link)+'" style="width:auto">📋 لينك التطبيق</button>':'<button type="button" title="اعمل لينك جديد (القديم هيبطل)" data-nl="'+esc(s.name)+'" style="width:auto">🔄 لينك جديد</button>'):'';
   return '<div class="row" style="cursor:auto;gap:6px;flex-wrap:wrap"><span>'+(cap?'🧭 ':s.role=='admin'?'👑 ':'👤 ')+esc(s.name)+'</span><span style="flex:1"></span>'+bsel+cp+(s.role=='admin'?'':'<button type="button" title="مسح" aria-label="مسح '+esc(s.name)+'" data-rm="'+esc(s.name)+'" style="width:auto">🗑️</button>')+'</div>'}).join('')}
 document.addEventListener('change',async e=>{const c=e.target.closest('[data-cb]');if(!c)return;const j=await api('/api/booking-settings',{action:'captain_boats',name:c.dataset.cb,boats:[c.value]});$('#serr').textContent=j.ok?'✓ '+c.dataset.cb+' بقى على '+boat(c.value).name+' — التنبيهات هتوصله لرحلات المركب ده بس':'⚠️ '+(j.error||'')});
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-cl]');if(c){const u=location.origin+'/captain?k='+c.dataset.cl;navigator.clipboard.writeText(u).then(()=>{c.textContent='اتنسخ ✓';setTimeout(()=>c.textContent='📋 لينك التطبيق',1500)});return}
  const n=e.target.closest('[data-nl]');if(n&&confirm('تعمل لينك جديد لـ '+n.dataset.nl+'؟ اللينك القديم هيبطل يشتغل، ولازم يفتح الجديد على موبايله.')){const j=await api('/api/booking-settings',{action:'captain_newlink',name:n.dataset.nl});if(j.key){await staffList();const u=location.origin+'/captain?k='+j.key;navigator.clipboard.writeText(u).catch(()=>{});$('#serr').textContent='✓ اللينك الجديد اتعمل واتنسخ — تقدر تنسخه تاني من «📋 لينك التطبيق»'}}});
-$('#set').onclick=()=>{$('#pts').innerHTML=(CFG.partners||[]).map(ptRow).join('')||ptRow({});$('#ptFee').value=CFG.partnerFee??1500;$('#caps').innerHTML=CFG.captains.map(capRow).join('')||capRow({});$('#wadiMap').value=(CFG.marinas.wadi||{}).map||'';$('#portMap').value=(CFG.marinas.portrait||{}).map||'';staffList();$('#cpBoat').innerHTML=CFG.boats.map(b=>'<option value="'+b.id+'">⛵ '+esc(b.name)+'</option>').join('');$('#stKey').hidden=true;$('#cpKey').innerHTML='';$('#serr').textContent='';dSet.showModal()};
+$('#set').onclick=()=>{$('#pts').innerHTML=(CFG.partners||[]).map(ptRow).join('')||ptRow({});$('#ptFee').value=CFG.partnerFee??1500;$('#caps').innerHTML=CFG.captains.map(capRow).join('')||capRow({});$('#wadiMap').value=(CFG.marinas.wadi||{}).map||'';$('#portMap').value=(CFG.marinas.portrait||{}).map||'';staffList();$('#cpBoat').innerHTML=ALLB().map(b=>'<option value="'+b.id+'">⛵ '+esc(b.name)+'</option>').join('');$('#stKey').hidden=true;$('#cpKey').innerHTML='';$('#serr').textContent='';dSet.showModal()};
 $('#ptAdd').onclick=()=>$('#pts').insertAdjacentHTML('beforeend',ptRow({}));
 $('#ptSave').onclick=async()=>{const partners=[...document.querySelectorAll('#pts .ptr')].map(r=>({id:r.dataset.id,name:r.querySelector('.pn').value,cap:r.querySelector('.pc').value,captain:r.querySelector('.pk').value,phone:r.querySelector('.pp').value,marina:r.querySelector('.pm').value}));
  const j=await sset({action:'partners',partners,fee:$('#ptFee').value});if(j){CFG.partners=j.partners;CFG.partnerFee=j.partnerFee;fillSelects();render();$('#serr').textContent='✓ اتحفظت مراكب الشركاء'}};
