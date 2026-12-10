@@ -22,7 +22,7 @@ export function quote(o) {
   if (o.boat === 'morgana' && season === 'summer') S = Object.assign({}, S, {day: [fri ? 12000 : sat ? 8500 : (w === 0 || w === 4) ? 7000 : 6000]});
   if (S.week) S = Object.assign({}, S, {day: [S.week[fri ? 5 : w]]});   // per-weekday list [Sun..Sat], holiday = Friday
   var trip = o.trip === 'sunset' ? 'sunset' : o.trip === 'night' ? 'night' : 'day';
-  var ns = ['16:00', '17:00', '18:00'].indexOf(o.ns) >= 0 ? o.ns : '16:00';   // overnight start, always ends 6 AM next day
+  var ns = '17:00';   // overnight: sails before 5 PM (marina closes), back 6 AM next day; guests arrive 4 PM, so the boat must be free from 4
   var opts = {day: !!(S.day), sunset: !!S.sunset, night: !!(b.night && S.day), h24: !!(S.h24 && b.addons), addons: b.addons, marinaFee: o.boat !== 'morgana'};
   var next = function (s) { var t = new Date(s + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10); };
   if (!opts[trip]) return {ok: false, err: 'trip', season: season, opts: opts, cap: b.cap};
@@ -43,8 +43,9 @@ export function quote(o) {
   if (mf) items.push({k: 'meal_fish', qty: mf, unit: add.meal_fish, amount: mf * add.meal_fish});
   var total = items.reduce(function (s, i) { return s + i.amount; }, 0);
   var start = o.date + 'T' + (trip === 'sunset' ? '16:00' : trip === 'night' ? ns : S.hours[0]);
+  var ready = trip === 'night' ? o.date + 'T16:00' : null;
   var end = h24 || trip === 'night' ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
-  return {ok: true, season: season, opts: opts, add: add, cap: b.cap, items: items, total: total, deposit: Math.ceil(total / 2), start: start, end: end, h24: h24, fishing: !!(b.addons && trip === 'day' && o.fishing)};
+  return {ok: true, season: season, opts: opts, add: add, cap: b.cap, items: items, total: total, deposit: Math.ceil(total / 2), start: start, end: end, ready: ready, h24: h24, fishing: !!(b.addons && trip === 'day' && o.fishing)};
 }
 // Unit price of a per-piece extra on a given date (used by the staff board and invoices).
 export const EXTRAS = ['rod', 'bait', 'snorkel', 'meal_sea', 'meal_fish'];
