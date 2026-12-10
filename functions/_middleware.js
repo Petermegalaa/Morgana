@@ -1,9 +1,11 @@
 import {gate, bookingOpen, staffUnlocked} from './_gate.js';
+import {wrapKV} from './_kvix.js';
 // 1) Hidden features (booking / marketplace) stay closed on the live site until their flag is on.
 // 2) When online booking is open (test site, or live once BOOKING_PUBLIC=1 — or a staff member previewing on live),
 //    every page gets a "book & pay online" entry: in the menu and as the first hero button. The SEO pages and their links stay as they are.
 // 3) Keep the pages.dev copies (test/preview) out of Google; the live domain is unaffected.
 export async function onRequest({request, env, next}) {
+  env.BOATS = wrapKV(env.BOATS);   // index-backed list() to stay well inside the free KV limits
   const blocked = await gate(request, env);
   if (blocked) return blocked;
   let res = await next();

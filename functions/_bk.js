@@ -39,11 +39,11 @@ export async function who(env, request, opts = {}) {
 export const deny = () => json({error: 'auth'}, 401);
 
 // All bookings whose date is within [from, to] (YYYY-MM-DD strings).
-export async function listBookings(env, from, to) {
+export async function listBookings(env, from, to, fresh = false) {
   const out = [];
   let cursor;
   do {
-    const r = await env.BOATS.list({prefix: 'bk:', cursor});
+    const r = await env.BOATS.list({prefix: 'bk:', cursor, fresh});
     for (const k of r.keys) {
       const d = k.name.slice(3, 13);
       if (d < from || d > to) continue;
@@ -62,7 +62,7 @@ export const addDays = (d, n) => {
 
 // Another active booking of the same boat whose time overlaps [start, end)?
 export async function clash(env, b) {
-  const near = await listBookings(env, addDays(b.date, -2), addDays(b.date, 2));
+  const near = await listBookings(env, addDays(b.date, -2), addDays(b.date, 2), true);   // exact list: never double-book
   return near.find(x => x.id !== b.id && holds(x) && x.boat === b.boat && x.start < b.end && b.start < x.end) || null;
 }
 
