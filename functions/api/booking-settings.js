@@ -61,7 +61,7 @@ export async function onRequestPost({request, env}) {
     return json({ok: true, staff: cfg.staff.map(s => ({name: s.name, role: s.role || (s.admin ? 'admin' : 'staff'), boats: s.boats || null, link: s.role === 'captain' && s.link ? s.link : null}))});
   } else if (body.action === 'captain_boats') {
     const s = cfg.staff.find(x => x.name === body.name && x.role === 'captain'); if (!s) return json({error: 'name'}, 400);
-    const ids = cfg.boats.map(b => b.id), boats = (Array.isArray(body.boats) ? body.boats : []).map(String).filter(b => ids.includes(b));
+    const ids = cfg.boats.map(b => b.id).concat((cfg.partners || []).map(p => p.id)), boats = (Array.isArray(body.boats) ? body.boats : []).map(String).filter(b => ids.includes(b));
     if (!boats.length) return json({error: 'boats'}, 400);
     s.boats = boats;
   } else if (body.action === 'captain_newlink') {   // new link for a captain (the old one stops working)
@@ -74,7 +74,7 @@ export async function onRequestPost({request, env}) {
     cfg.partners = (body.partners || []).map(p => {
       const name = String(p.name || '').trim().slice(0, 40); if (!name) return null;
       const id = p.id && old[p.id] ? p.id : 'x-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || rid(6));
-      return {id, name, cap: Math.max(0, Math.min(200, Number(p.cap) || 0)), captain: String(p.captain || '').slice(0, 60), phone: normPhone(p.phone) || '', marina: String(p.marina || '').slice(0, 120)};
+      return {id, name, cap: Math.max(1, Math.min(200, Number(p.cap) || 10)), captain: String(p.captain || '').slice(0, 60), phone: normPhone(p.phone) || '', marina: String(p.marina || '').slice(0, 120)};
     }).filter(Boolean);
     if (body.fee !== undefined) cfg.partnerFee = Math.max(0, Math.round(Number(body.fee) || 0));
   } else if (body.action === 'partner_accounts') {   // what we owe each partner from deposits we collected

@@ -15,10 +15,10 @@ export const DEFAULT_CFG = {
   // The customer pays us a deposit = half the total; we keep a fixed fee and pass the rest of the deposit to the partner;
   // the other half is paid to the partner's captain on board.
   partners: [
-    {id: 'x-prince-omar', name: 'Prince Omar', cap: 0, captain: '', phone: '', marina: ''},
-    {id: 'x-alreiesabdullah', name: 'ALreiesAbdullah', cap: 0, captain: '', phone: '', marina: ''},
-    {id: 'x-alamirhamza', name: 'AlamirHamza', cap: 0, captain: '', phone: '', marina: ''},
-    {id: 'x-safary', name: 'Safary', cap: 0, captain: '', phone: '', marina: ''},
+    {id: 'x-prince-omar', name: 'Prince Omar', cap: 10, captain: '', phone: '', marina: ''},
+    {id: 'x-alreiesabdullah', name: 'ALreiesAbdullah', cap: 10, captain: '', phone: '', marina: ''},
+    {id: 'x-alamirhamza', name: 'AlamirHamza', cap: 10, captain: '', phone: '', marina: ''},
+    {id: 'x-safary', name: 'Safary', cap: 10, captain: '', phone: '', marina: ''},
     {id: 'x-morganao', name: 'MorganaO', cap: 10, captain: '', phone: '', marina: ''},
   ],
   partnerFee: 1500,
@@ -31,7 +31,8 @@ export async function getCfg(env) {
   const c = raw ? JSON.parse(raw) : {};
   const marinas = {};
   for (const [k, d] of Object.entries(DEFAULT_CFG.marinas)) { const m = (c.marinas || {})[k] || {}; marinas[k] = {...d, ...m, map: m.map || d.map}; }
-  return {...DEFAULT_CFG, ...c, marinas};
+  const partners = (c.partners || DEFAULT_CFG.partners).map(p => ({...p, cap: p.cap || 10}));
+  return {...DEFAULT_CFG, ...c, marinas, partners};
 }
 
 // Returns {name, admin, role} for a valid key, else null.
