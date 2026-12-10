@@ -3,6 +3,7 @@ import {getCfg, listBookings} from './_bk.js';
 import {listLedger} from './_ledger.js';
 import {SITE} from './_lib.js';
 import {notifyDue} from './_push.js';
+import {partnerSplit} from './_bk.js';
 import {listCompany} from './api/expenses.js';
 
 async function hook(env) { const c = await getCfg(env); return c.sheet && c.sheet.url && c.sheet.secret ? c.sheet : null; }
@@ -28,10 +29,17 @@ export async function imgSig(secret, id) {
   return [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 const XN = {rod: 'سنانير', bait: 'أطباق طعم', snorkel: 'نضارات سنوركلينج', meal_sea: 'وجبة بحري', meal_fish: 'وجبة سمك'};
-export const sheetBooking = b => ({id: b.id, date: b.date, start: b.start, end: b.end, boat: b.boat, trip: b.trip, name: b.name, phone: b.phone, guests: b.guests,
-  total: b.total, paid: b.paid, status: b.status, refund: b.refund, commission: b.commission, source: b.source, note: b.note, by: b.by,
-  extras: Object.entries(b.extras || {}).filter(([, v]) => v > 0).map(([k, v]) => v + ' ' + (XN[k] || k)).join('، '),
-  invoice: b.tok ? `${SITE}/invoice/${b.id}/${b.tok}` : ''});
+export const sheetBooking = b => {
+  const row = {id: b.id, date: b.date, start: b.start, end: b.end, boat: b.boat, trip: b.trip, name: b.name, phone: b.phone, guests: b.guests,
+    total: b.total, paid: b.paid, status: b.status, refund: b.refund, commission: b.commission, source: b.source, note: b.note, by: b.by,
+    extras: Object.entries(b.extras || {}).filter(([, v]) => v > 0).map(([k, v]) => v + ' ' + (XN[k] || k)).join('، '),
+    invoice: b.tok ? `${SITE}/invoice/${b.id}/${b.tok}` : ''};
+  if (!b.partner) return row;
+  // partner boat: only our fixed fee is Morgana's revenue; the trip itself is described in the note
+  const sp = partnerSplit(b);
+  return {...row, boat: 'شريك: ' + (b.boatName || b.boat), total: sp.fee, paid: b.status === 'confirmed' ? sp.fee : 0, commission: 0,
+    note: [`مركب شريك ${b.boatName || ''} · إجمالي الرحلة ${b.total} · العربون ${sp.deposit} (دفع ${b.paid || 0}) · عمولتنا ${sp.fee} · للشريك ${sp.toPartner} · على المركب ${sp.onBoard}${b.partnerPaid ? ' · اتحاسب الشريك' : ''}`, b.note].filter(Boolean).join(' · ')};
+};
 
 export async function syncBookings(env, bookings, deleted = []) {
   try { await notifyDue(env); } catch (e) {}   // a new / moved booking within 2 days → tell the captain now

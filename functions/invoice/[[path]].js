@@ -33,8 +33,9 @@ export async function onRequestGet({params, env}) {
   const b = raw && JSON.parse(raw);
   if (!b || !b.tok || b.tok !== tok) return new Response('Not found', {status: 404, headers: {'x-robots-tag': 'noindex'}});
   const cfg = await getCfg(env), E = T.en, A = T.ar;
-  const boat = cfg.boats.find(x => x.id === b.boat) || {name: b.boat, marina: 'portrait'};
-  const mar = cfg.marinas[boat.marina] || {}, cap = cfg.captains.find(c => c.name === b.captain);
+  const pt = (cfg.partners || []).find(x => x.id === b.boat);   // partner boat: its own name and departure place
+  const boat = cfg.boats.find(x => x.id === b.boat) || (pt ? {name: pt.name, marina: '_p'} : {name: b.boatName || b.boat, marina: 'portrait'});
+  const mar = pt ? (pt.marina ? {en: pt.marina, ar: pt.marina} : {}) : (cfg.marinas[boat.marina] || {}), cap = cfg.captains.find(c => c.name === b.captain) || (pt && pt.captain ? {name: pt.captain, phone: pt.phone} : null);
   const d = new Date(b.date + 'T12:00:00Z'), wd = d.getUTCDay(), dd = d.getUTCDate(), mo = d.getUTCMonth(), yy = d.getUTCFullYear();
   const dEn = `${E.days[wd]}, ${dd} ${E.months[mo]} ${yy}`, dAr = `${A.days[wd]} ${dd} ${A.months[mo]} ${yy}`;
   const next = b.end.slice(0, 10) !== b.date;
