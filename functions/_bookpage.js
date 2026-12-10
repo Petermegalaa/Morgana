@@ -124,7 +124,7 @@ function hr(t){var h=+t.slice(0,2),m=t.slice(3),mm=m==='00'?'':':'+m,h12=(h%12)|
 function opts(){var s=state(),d=s.date||add(ymd(new Date()),1),r=quote(Object.assign({},s,{date:d,trip:'day'}));if(!r.opts)r=quote(Object.assign({},s,{date:d,trip:'sunset'}));var o=r.opts||{};
  $('w_day').hidden=!o.day;$('w_sun').hidden=!o.sunset;$('w_night').hidden=!o.night;$('noday').hidden=!!o.day||!s.date;
  if(!o[f.trip.value]){f.trip.value=o.day?'day':'sunset'}
- var day=f.trip.value==='day';$('addf').hidden=!day;$('w_fish').hidden=!(o.addons&&day);$('mfee').hidden=!o.marinaFee;$('w_24').hidden=!(o.h24&&day);if(!(o.h24&&day))f.h24.checked=false;if(!day)f.fishing.checked=false;$('cg').hidden=!(f.trip.value==='night'||f.h24.checked);$('cgn').hidden=f.trip.value!=='night';
+ var day=f.trip.value!=='sunset';$('addf').hidden=!day;$('w_fish').hidden=!(o.addons&&day);$('mfee').hidden=!o.marinaFee;$('w_24').hidden=!(o.h24&&day);if(!(o.h24&&day))f.h24.checked=false;if(!day)f.fishing.checked=false;$('cg').hidden=!(f.trip.value==='night'||f.h24.checked);$('cgn').hidden=f.trip.value!=='night';
  if(r.add){$('p_24').textContent='+'+Number(r.add.h24).toLocaleString('en-US');document.querySelector('.p_rod').textContent=r.add.rod;document.querySelector('.p_bait').textContent=r.add.bait}
  if(r.cap){$('bguests').max=r.cap;CAP=r.cap}guestsChk()}
 var CAP=10;function guestsChk(){var g=+f.guests.value,over=g>CAP;var mf=document.querySelector('.mf');if(mf)mf.textContent=g>0&&!over?T.mfx.replace('{g}',g).replace('{t}',(g*40).toLocaleString('en-US')):'';$('gmax').hidden=!over;$('gmax').textContent=T.gmax.replace('{n}',CAP);$('bguests').setAttribute('aria-invalid',over);return !over}
