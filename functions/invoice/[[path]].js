@@ -56,7 +56,9 @@ export async function onRequestGet({params, env}) {
 .ar{font-family:Tahoma,"Segoe UI",system-ui,sans-serif;direction:rtl;unicode-bidi:isolate}
 .page{max-width:820px;margin:24px auto;background:#fff;box-shadow:0 4px 30px rgba(0,0,0,.08)}
 .top{background:#243f3b;color:#fff;padding:44px 64px 40px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
-.top h1{margin:0;font-size:44px;letter-spacing:1px}.top p{margin:14px 0 0;color:#c9d3d0;letter-spacing:.5px}.top .st{font-weight:700;letter-spacing:1px;text-align:right}.top .st.x{color:#ffb4a8}
+.top h1{margin:0;font-size:44px;letter-spacing:1px}.top p{margin:14px 0 0;color:#c9d3d0;letter-spacing:.5px}.top .st{display:inline-flex;align-items:center;gap:12px;padding:10px 18px 10px 14px;border-radius:14px;font-weight:800;letter-spacing:1.2px;font-size:14px;color:#fff;background:#1e8e3e;box-shadow:0 4px 14px rgba(0,0,0,.25),inset 0 0 0 1px rgba(255,255,255,.18);white-space:nowrap}
+.top .st.p{background:#d32f2f}.top .st.x{background:#6b7774}.top .st i{font-style:normal;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.22);font-size:14px;letter-spacing:0}.top .st .ar.sub2{color:#fff;opacity:.92;font-weight:700;letter-spacing:0;font-size:13px;margin-top:2px;text-align:left}
+.top .st.p i{animation:pl 1.6s ease-in-out infinite}@keyframes pl{50%{box-shadow:0 0 0 6px rgba(255,255,255,.12)}}@media print{.top .st.p i{animation:none}}
 .body{padding:44px 64px 40px}.lab{font-size:12px;font-weight:700;color:#6b7774;letter-spacing:.6px;text-transform:uppercase;margin:0 0 8px}.lab .ar{margin-inline-start:6px;font-size:13px;letter-spacing:0}
 .two{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}.two>div{flex:1;min-width:220px}
 .name{font-size:28px;font-weight:700;margin:0 0 8px;color:#243f3b}.big{font-size:17px;font-weight:700;margin:0 0 4px}
@@ -67,11 +69,11 @@ hr{border:0;border-top:1px solid #dde2e0;margin:30px 0}
 ul{margin:8px 0 0;padding-left:20px;line-height:1.8}ul.ar{padding:0 20px 0 0;text-align:right}a{color:#243f3b}
 .end{border-top:1px solid #b6a76a;margin-top:34px;padding-top:20px}.end b{font-size:17px}
 .tools{max-width:820px;margin:0 auto 30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.tools button{font:inherit;padding:11px 18px;border-radius:10px;border:0;background:#243f3b;color:#fff;cursor:pointer}.tools button+button{background:#fff;color:#243f3b;border:1px solid #243f3b}
-@media(max-width:640px){.page{margin:0}.top,.body{padding:28px 22px}.top h1{font-size:32px}.name{font-size:22px}.due b{font-size:24px}}
+@media(max-width:640px){.page{margin:0}.top,.body{padding:28px 22px}.top{flex-direction:column;align-items:flex-start}.top .st{font-size:13px}.top h1{font-size:32px}.name{font-size:22px}.due b{font-size:24px}}
 @media print{body{background:#fff}.page{margin:0;box-shadow:none;max-width:none}.tools{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
 <div class="page" id="inv">
-<div class="top"><div><h1>MORGANA</h1><p>BOOKING INVOICE · <span class="ar">فاتورة حجز</span> · No. ${ref}</p></div><div class="st${st === 'cancelled' ? ' x' : ''}">${E.status[st]}<span class="ar sub2" style="color:inherit">${A.status[st]}</span></div></div>
+<div class="top"><div><h1>MORGANA</h1><p>BOOKING INVOICE · <span class="ar">فاتورة حجز</span> · No. ${ref}</p></div><div class="st${st === 'cancelled' ? ' x' : st === 'pending' ? ' p' : ''}"><i>${st === 'cancelled' ? '✕' : st === 'pending' ? '!' : '✓'}</i><span>${E.status[st]}<span class="ar sub2">${A.status[st]}</span></span></div></div>
 <div class="body">
 <div class="two"><div>${lab('billed')}<p class="name">${esc(b.name)}</p><div>Phone <span class="ar">موبايل</span>: <span dir="ltr">${[loc(b.phone), loc(b.phone2)].filter(Boolean).join(' / ')}</span></div>${b.guests ? `<div style="margin-top:6px">Guests <span class="ar">عدد الأفراد</span>: ${b.guests}</div>` : ''}</div>
 <div>${lab('date')}<p class="big">${dEn}</p><div class="ar sub2" style="font-weight:700;font-size:16px">${dAr}</div><div style="margin-top:8px">${tm('en', E)}</div><div class="ar sub2">${tm('ar', A)}</div></div></div>
