@@ -11,6 +11,17 @@ export const DEFAULT_CFG = {
     portrait: {ar: 'مارينا جنب فندق بورتريه السخنة', en: 'Marina next to Portrait Sokhna hotel', map: 'https://maps.app.goo.gl/SXAujUUTXbg5q87i8'},
     wadi: {ar: 'مارينا وادي الدوم قدام بورتو السخنة', en: 'Wadi El Dom marina, opposite Porto Sokhna', map: 'https://maps.app.goo.gl/fnPFjEPq157Mbbgw7'},
   },
+  // Partner boats we book for (internal only — never shown on the website, the booking page or the sitemap).
+  // The customer pays us a deposit = half the total; we keep a fixed fee and pass the rest of the deposit to the partner;
+  // the other half is paid to the partner's captain on board.
+  partners: [
+    {id: 'x-prince-omar', name: 'Prince Omar', cap: 0, captain: '', phone: '', marina: ''},
+    {id: 'x-alreiesabdullah', name: 'ALreiesAbdullah', cap: 0, captain: '', phone: '', marina: ''},
+    {id: 'x-alamirhamza', name: 'AlamirHamza', cap: 0, captain: '', phone: '', marina: ''},
+    {id: 'x-safary', name: 'Safary', cap: 0, captain: '', phone: '', marina: ''},
+    {id: 'x-morganao', name: 'MorganaO', cap: 10, captain: '', phone: '', marina: ''},
+  ],
+  partnerFee: 1500,
   captains: [],   // [{name, phone}] — added from the board's settings, never hard-coded
   staff: [],      // [{name, keyHash}]
 };
@@ -37,6 +48,12 @@ export async function who(env, request, opts = {}) {
   return {name: s.name, admin: false, role: 'staff'};
 }
 export const deny = () => json({error: 'auth'}, 401);
+export const partnerOf = (cfg, id) => (cfg.partners || []).find(p => p.id === id) || null;
+// money split of a partner booking: deposit (half) to us, our fixed fee, the partner's part of the deposit, the rest on board
+export function partnerSplit(b, fee) {
+  const deposit = Math.ceil((b.total || 0) / 2), f = b.fee ?? fee ?? 1500;
+  return {deposit, fee: f, toPartner: Math.max(0, deposit - f), onBoard: (b.total || 0) - deposit};
+}
 
 // All bookings whose date is within [from, to] (YYYY-MM-DD strings).
 export async function listBookings(env, from, to, fresh = false) {

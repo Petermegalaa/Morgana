@@ -14,7 +14,7 @@ header h1{font-size:1.1rem;margin:0;flex:1}header button{background:rgba(255,255
 button,select,input,textarea{font:inherit}button{border:1px solid var(--line);background:var(--salt);border-radius:10px;padding:8px 12px;cursor:pointer}
 .pri{background:var(--coral);color:#fff;border:0}.dark{background:var(--deep);color:#fff;border:0}
 main{max-width:1200px;margin:auto;padding:14px}
-.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}.tabs button{flex:1;min-width:110px;padding:12px;font-weight:700;border-radius:14px;border:2px solid var(--line)}.tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}.tabs button.on.portofino2{background:#6a4c93;border-color:#6a4c93}.tabs button.on.coquette{background:#b5651d;border-color:#b5651d}.tabs small{display:block;font-weight:400;font-size:.75rem;opacity:.8}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}.tabs .ptl{align-self:center;white-space:nowrap;font-size:.8rem;color:var(--mute,#777);padding:0 4px}.tabs button.pt{min-width:96px;border-style:dashed}.tabs button.pt.on{background:#8a5a00;border-color:#8a5a00;color:#fff}.tabs button{flex:1;min-width:110px;padding:12px;font-weight:700;border-radius:14px;border:2px solid var(--line)}.tabs button.on{background:var(--deep);color:#fff;border-color:var(--deep)}.tabs button.on.portofino2{background:#6a4c93;border-color:#6a4c93}.tabs button.on.coquette{background:#b5651d;border-color:#b5651d}.tabs small{display:block;font-weight:400;font-size:.75rem;opacity:.8}
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.bar b{font-size:1.15rem;min-width:150px;text-align:center}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.dow{font-size:.8rem;color:var(--mute);text-align:center}
 .day{min-width:0;overflow:hidden;background:var(--salt);border-radius:12px;min-height:150px;padding:6px;border:1px solid var(--line)}.day.out{opacity:.4}.day.today{outline:2px solid var(--coral)}
@@ -65,6 +65,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div class="g2"><label>اسم العميل<input name="name" required></label><label>موبايل العميل<input name="phone" inputmode="tel" required placeholder="01xxxxxxxxx"></label></div>
 <div class="g2"><label>موبايل تاني (اختياري)<input name="phone2" inputmode="tel"></label><label>الريس<select name="captain" id="fcap"><option value="">—</option></select></label></div>
 <div class="g3"><label>السعر الإجمالي<input name="total" id="ftotal" inputmode="numeric" required></label><label>العربون المدفوع<input name="paid" id="fpaid" inputmode="numeric"></label><label>لغة الرسالة<select name="lang"><option value="both">عربي + English</option><option value="ar">عربي</option><option value="en">English</option></select></label></div>
+<div id="fpart" hidden style="border:2px solid #8a5a00;background:#fff7e6;border-radius:14px;padding:10px 12px;margin:6px 0"></div>
 <label id="fpendL" for="fpend" style="display:flex;align-items:center;gap:12px;border:2px dashed #d9553b;background:#fff4f0;border-radius:14px;padding:12px 14px;cursor:pointer;margin:6px 0"><input type="checkbox" name="pending" id="fpend" style="width:26px;height:26px;min-width:26px;margin:0;accent-color:#d9553b"><span><b style="color:#b3401f">💳 اعمل لينك دفع بالكارت · Card payment link</b><br><span class="hint" style="margin:0">علّم هنا لو العميل لسه ما دفعش — بعد الحفظ هتلاقي لينك الدفع (المبلغ كله) تبعته له على واتساب</span></span></label>
 <p class="hint" id="fhint"></p>
 <div class="g2"><label>الحجز جه منين<select name="source"><option>واتساب</option><option>الموقع</option><option>فيسبوك</option><option>انستجرام</option><option>تليفون</option><option>تاني</option></select></label><label>ملاحظات<input name="note"></label></div>
@@ -75,7 +76,7 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <dialog id="dView"><div class="dlg"><h2 id="vt"></h2><div id="vinfo" class="hint"></div>
 <div class="pend" id="vpend" hidden><b>حجز مستني الدفع</b><div class="g2"><button type="button" class="dark" id="vpay">💳 انسخ لينك الدفع بالكارت</button><a class="btn" id="vpayw" target="_blank" style="text-align:center;background:#25D366;color:#fff;border-radius:10px;padding:10px;text-decoration:none">ابعته للعميل واتساب</a></div><span id="vpinfo"></span><span id="vver" style="white-space:pre-line"></span><div id="vrcs" style="display:flex;gap:8px;flex-wrap:wrap"></div><div class="g2"><input id="vpaid" inputmode="numeric" placeholder="المبلغ اللي وصل"><button class="pri" type="button" id="vconf">تأكيد استلام العربون</button></div></div>
 <div class="ifw"><iframe id="vinv" title="الفاتورة"></iframe></div>
-<div class="acts"><a id="wC" target="_blank"><button class="pri" type="button">1. ابعت الفاتورة للعميل</button></a><a id="wG" target="_blank"><button class="dark" type="button">2. ابعت لجروب ح مرجانه</button></a><a id="wK" target="_blank"><button type="button">ابعت للريس</button></a><a id="vopen" target="_blank"><button type="button">افتح الفاتورة (PDF / صورة)</button></a><button id="cp" type="button">نسخ اللينك</button></div><pre class="msg" id="vmsg" hidden></pre>
+<div class="acts"><a id="wC" target="_blank"><button class="pri" type="button">1. ابعت الفاتورة للعميل</button></a><a id="wG" target="_blank"><button class="dark" type="button">2. ابعت لجروب ح مرجانه</button></a><a id="wK" target="_blank"><button type="button" data-t="ابعت للريس">ابعت للريس</button></a><a id="vopen" target="_blank"><button type="button">افتح الفاتورة (PDF / صورة)</button></a><button id="cp" type="button">نسخ اللينك</button></div><pre class="msg" id="vmsg" hidden></pre>
 
 <div class="acts"><button id="ved" type="button">تعديل</button><button id="vcx" type="button">إلغاء الحجز</button><button id="vdel" type="button" hidden>مسح نهائي</button><span style="flex:1"></span><button type="button" onclick="dView.close()">قفل</button></div>
 <p class="err" id="verr"></p></div></dialog>
@@ -86,6 +87,11 @@ label{display:grid;gap:4px;font-size:.85rem;color:var(--mute)}label input,label 
 <div class="acts"><button class="pri" type="button" id="pgo">اقرا الرسالة</button><button type="button" onclick="dPaste.close()">قفل</button></div>
 <div id="pexp"></div><div id="pres" class="hint" style="white-space:pre-line"></div></div></dialog>
 <dialog id="dSet"><div class="dlg"><h2>الإعدادات</h2>
+<details id="ptBox" style="margin-bottom:10px"><summary><b>🤝 مراكب الشركاء</b> (داخلي بس — مش بتظهر على الموقع)</summary>
+<div class="hint">العربون = نص الإجمالي بيتدفع لينا، بناخد منه عمولتنا الثابتة والباقي بيتحوّل للشريك، والنص التاني بيتدفع للريس على المركب.</div>
+<label>عمولتنا الثابتة على كل حجز<input id="ptFee" inputmode="numeric"></label>
+<div id="pts"></div><button type="button" id="ptAdd">+ مركب شريك</button><button class="dark" type="button" id="ptSave">حفظ مراكب الشركاء</button>
+<div id="ptAcc" class="hint" style="margin-top:8px"></div></details>
 <b>الريّسين</b><div id="caps"></div><button type="button" id="capAdd">+ ريس</button><button class="dark" type="button" id="capSave">حفظ الريّسين</button>
 <b>لوكيشن المراسي</b><label>مارينا بورتريه السخنة (Morgana)<input id="portMap" placeholder="https://maps.app.goo.gl/..."></label><label>مارينا وادي الدوم (Portofino 2 · Coquette)<input id="wadiMap" placeholder="https://maps.app.goo.gl/..."></label><button class="dark" type="button" id="mapSave">حفظ اللوكيشن</button>
 <b>الستاف</b><div id="stf"></div><div class="g2"><input id="stName" placeholder="اسم الموظف"><button class="dark" type="button" id="stAdd">اعمل مفتاح دخول</button></div><p class="msg" id="stKey" hidden></p>
@@ -106,7 +112,10 @@ const fmt=n=>Number(n||0).toLocaleString('en-US');
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addD=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return ymd(d)};
 const loc=p=>p&&p.startsWith('20')&&p.length==12?'0'+p.slice(2):(p?'+'+p:'');
-const boat=id=>CFG.boats.find(b=>b.id==id)||{name:id,marina:'portrait'};
+const ALLB=()=>CFG.boats.concat((CFG.partners||[]).map(p=>({id:p.id,name:p.name,cap:p.cap,marina:'_p',partner:true,pm:p.marina,pcap:p.captain,pphone:p.phone})));
+const boat=id=>ALLB().find(b=>b.id==id)||{name:id,marina:'portrait'};
+// partner booking money split: deposit (half) to us, our fixed fee, the partner's part, the rest paid on board
+const pSplit=b=>{const dep=Math.ceil((+b.total||0)/2),fee=b.fee??(CFG.partnerFee??1500);return {dep,fee,toP:Math.max(0,dep-fee),onB:(+b.total||0)-dep}};
 async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:{'x-key':KEY,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({error:'net'}));if(r.status==401){logout();throw 0}
  if(body&&j.ok&&/^\/api\/bookings/.test(path)){if(j.booking)remember(j.booking.id,j.booking);else if(body.action==='delete')remember(path.split('/').pop(),null)}return j}
 function logout(){KEY='';try{localStorage.removeItem('mk')}catch(e){}$('#app').hidden=true;$('#login').hidden=false}
@@ -135,7 +144,7 @@ function appBar(){const el=$('#appBar');if(!el||!KEY)return;let h='';const ios=/
  el.innerHTML=h;el.hidden=!h;const a=$('#sInst');if(a)a.onclick=async()=>{SDEF.prompt();await SDEF.userChoice;SDEF=null;appBar()};const p=$('#sPush');if(p)p.onclick=()=>sPush(false)}
 async function load(){setTimeout(()=>{appBar();sKeep();if(SPUSH&&Notification.permission=='granted')sPush(true)},800);const a=new Date(cur.getFullYear(),cur.getMonth(),1),from=addD(ymd(a),-7),to=addD(ymd(new Date(cur.getFullYear(),cur.getMonth()+1,0)),45);
  const j=await api('/api/bookings?from='+from+'&to='+to);if(j.ver&&j.ver!=='__VER__'&&!document.getElementById('stale')){const d=document.createElement('div');d.id='stale';d.style.cssText='position:sticky;top:0;z-index:99;background:#c2453d;color:#fff;padding:12px;text-align:center;font-weight:700;cursor:pointer';d.textContent='فيه تحديث جديد للصفحة — دوس هنا عشان تعمل ريفرش قبل ما تكمل';d.onclick=()=>location.reload();document.body.prepend(d);$('#pgo').disabled=true}ME=j.me;CFG=j.cfg;LIST=applyRecent(j.list);$('#login').hidden=true;$('#app').hidden=false;$('#me').textContent=ME.name;$('#set').hidden=!ME.admin;
- if(!CFG.boats.some(b=>b.id==BOAT))BOAT=CFG.boats[0].id;render()}
+ if(!ALLB().some(b=>b.id==BOAT))BOAT=CFG.boats[0].id;render()}
 function season(d){const m=+d.slice(5,7),dd=+d.slice(8,10);return (m>=4&&m<=9)||(m==10&&dd<=15)?'summer':'winter'}
 function suggest(b){ // returns [price, note] — Morgana price list; others are typed by hand
  if(b.boat!='morgana'){const BIG={portofino2:[8000,11000,14000],coquette:[10000,12000,15000]}[b.boat];if(!BIG)return [0,'السعر يتكتب بالإيد للمركب ده'];
@@ -156,7 +165,7 @@ function slots(f,s){return '<div class="sl">'+SLOTS.map(([k,a,z,nx,lab,tm])=>{co
  return '<button class="busy'+(by.status=='pending'?' p':'')+'" data-id="'+by.id+'" title="'+lab+' '+tm+' — محجوز · '+fmt(by.total)+' ج"><b>'+lab+'</b><i>'+(by.start>=from&&by.start<to?fmt(by.total)+' ج':'محجوز')+'</i></button>'}).join('')+
  (LIST.some(b=>b.boat==f&&b.status=='cancelled'&&b.date==s)?'<button class="xc" data-id="'+LIST.find(b=>b.boat==f&&b.status=='cancelled'&&b.date==s).id+'">ملغي</button>':'')+
  (LIST.some(b=>b.boat==f&&unpaid(b)&&b.date==s)?'<button class="xc" data-id="'+LIST.find(b=>b.boat==f&&unpaid(b)&&b.date==s).id+'" title="حجز من الموقع ما اتدفعش — اليوم متاح">ما دفعش</button>':'')+'</div>'}
-function render(){const y=cur.getFullYear(),m=cur.getMonth(),f=BOAT;$('#tabs').innerHTML=CFG.boats.map(b=>'<button class="'+b.id+(b.id==f?' on':'')+'" data-boat="'+b.id+'">'+b.name+'<small>'+b.cap+' فرد</small></button>').join('');$('#mon').textContent=AR_M[m]+' '+y;
+function render(){const y=cur.getFullYear(),m=cur.getMonth(),f=BOAT;$('#tabs').innerHTML=CFG.boats.map(b=>'<button class="'+b.id+(b.id==f?' on':'')+'" data-boat="'+b.id+'">'+b.name+'<small>'+b.cap+' فرد</small></button>').join('')+((CFG.partners||[]).length?'<span class="ptl">🤝 الشركاء</span>'+CFG.partners.map(b=>'<button class="pt'+(b.id==f?' on':'')+'" data-boat="'+b.id+'">'+esc(b.name)+'<small>'+(b.cap?b.cap+' فرد':'شريك')+'</small></button>').join(''):'');$('#mon').textContent=AR_M[m]+' '+y;
  const first=new Date(y,m,1),start=new Date(first);start.setDate(1-first.getDay());const today=ymd(new Date());let h=AR_D.map(d=>'<div class="dow">'+d+'</div>').join('');
  for(let i=0;i<42;i++){const d=new Date(start);d.setDate(start.getDate()+i);const s=ymd(d);
   const items=LIST.filter(b=>b.boat==f&&b.start.slice(0,10)<=s&&b.end.slice(0,10)>=s&&!(b.end.slice(0,10)==s&&b.end.slice(11)<='08:00'&&b.start.slice(0,10)!=s));
@@ -170,19 +179,26 @@ $('#prev').onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);load(
 $('#tod').onclick=()=>{cur=new Date();load()};$('#add').onclick=()=>openEdit(null,ymd(new Date()));
 // ---- form
 const F=$('#f');
-function fillSelects(){$('#fboat').innerHTML=CFG.boats.map(b=>'<option value="'+b.id+'">'+b.name+' ('+b.cap+' فرد)</option>').join('');
+function fillSelects(){$('#fboat').innerHTML='<optgroup label="مراكبنا">'+CFG.boats.map(b=>'<option value="'+b.id+'">'+b.name+' ('+b.cap+' فرد)</option>').join('')+'</optgroup>'+((CFG.partners||[]).length?'<optgroup label="🤝 مراكب الشركاء">'+CFG.partners.map(b=>'<option value="'+b.id+'">'+esc(b.name)+(b.cap?' ('+b.cap+' فرد)':'')+'</option>').join('')+'</optgroup>':'');
  $('#fcap').innerHTML='<option value="">—</option>'+CFG.captains.map(c=>'<option>'+esc(c.name)+'</option>').join('')}
 function applyPreset(){const p=PRESET[$('#ftrip').value];if(p){$('#ft1').value=p[0];$('#ft2').value=($('#ftrip').value=='day'&&($('#fboat').value!='morgana'||season($('#fdate').value||'2026-01-01')=='summer'))?'16:00':p[1]}reprice()}
 let autoPrice=true;
 const XK=['rod','bait','snorkel','meal_sea','meal_fish'];
 function xUnit(k,date){const s=season(date||'2026-01-01')=='summer';return {rod:s?200:100,bait:s?200:150,snorkel:100,meal_sea:800,meal_fish:350}[k]}
 document.addEventListener('change',e=>{if(e.target&&e.target.id=='fpend'){const on=e.target.checked;$('#fpendL').style.background=on?'#ffe1d6':'#fff4f0';$('#fpendL').style.borderStyle=on?'solid':'dashed';$('#fpaid').closest('label').style.opacity=on?'.35':'';$('#fsave').textContent=on?'حفظ واعمل لينك الدفع 💳':'حفظ وتأكيد الحجز'}});
+// partner boat chosen: show the money split, and warn when Morgana itself is free for that time (Morgana first)
+function partBox(){const el=$('#fpart');if(!el)return;const bt=boat($('#fboat').value);if(!bt.partner){el.hidden=true;return}
+ const b=formData(),sp=pSplit(b),g=+b.guests||0;
+ const mFree=!LIST.some(x=>x.boat=='morgana'&&x.status!='cancelled'&&(x.status=='confirmed'||x.source!='الموقع'||Date.now()-x.created<3e5||x.receipt)&&x.start<b.end&&b.start<x.end)&&(!g||g<=((CFG.boats.find(x=>x.id=='morgana')||{}).cap||10));
+ el.hidden=false;el.innerHTML=(mFree?'<div class="alert" style="margin:0 0 8px">⚠️ <b>Morgana فاضية في المعاد ده</b>'+(g?' وتشيل '+g+' أفراد':'')+' — رشّحها للعميل الأول.</div>':'')+
+  '<b>🤝 حجز على مركب شريك: '+esc(bt.name)+'</b><div class="hint" style="margin:4px 0 0">العربون (نص الإجمالي) لينا: <b>'+fmt(sp.dep)+'</b> · عمولتنا: <b>'+fmt(sp.fee)+'</b> · نحوّل للشريك: <b>'+fmt(sp.toP)+'</b> · الباقي على المركب للريس: <b>'+fmt(sp.onB)+'</b><br>💳 لو عملت لينك دفع، هيبقى بالعربون بس ('+fmt(sp.dep)+').</div>'}
+['#fboat','#fdate','#ft1','#ft2','#ftotal'].forEach(q=>{const e=$(q);if(e)e.addEventListener('input',partBox),e.addEventListener('change',partBox)});
 function formData(){const fd=Object.fromEntries(new FormData(F));if(fd.pending){fd.pending=true;fd.deposit=fd.total}else delete fd.pending;const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
  const extras={};XK.forEach(k=>{const n=Math.max(0,parseInt(fd['x_'+k])||0);delete fd['x_'+k];if(n)extras[k]=n});
  return {...fd,extras,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
 function xSum(b){return XK.reduce((a,k)=>a+(b.extras[k]||0)*xUnit(k,b.date),0)}
 function xLabels(){const d=$('#fdate').value;XK.forEach(k=>{$('#xp_'+k).textContent=xUnit(k,d)+' ج'})}
-function reprice(){xLabels();const b=formData();let[p,n]=suggest(b);const x=xSum(b);if(x){n+=' + إضافات '+fmt(x);if(p)p+=x}$('#fhint').textContent=n+(p?' · المقترح '+fmt(p)+' · العربون نص المبلغ':(x?' (ضيفهم على السعر)':''));if(p&&autoPrice){$('#ftotal').value=p;$('#fpaid').value=p/2}}
+function reprice(){partBox();xLabels();const b=formData();let[p,n]=suggest(b);const x=xSum(b);if(x){n+=' + إضافات '+fmt(x);if(p)p+=x}$('#fhint').textContent=n+(p?' · المقترح '+fmt(p)+' · العربون نص المبلغ':(x?' (ضيفهم على السعر)':''));if(p&&autoPrice){$('#ftotal').value=p;$('#fpaid').value=p/2}}
 document.querySelectorAll('.xin').forEach(i=>i.addEventListener('input',reprice));
 ['#fkind','#fhol'].forEach(s=>$(s).addEventListener('change',reprice));['#fboat','#fdate'].forEach(s=>$(s).addEventListener('change',applyPreset));$('#ftrip').addEventListener('change',applyPreset);
 $('#ftotal').addEventListener('input',()=>{autoPrice=false;$('#fpaid').value=Math.round(($('#ftotal').value||0)/2)});
@@ -365,6 +381,11 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
  $('#vinv').src=u;$('#vopen').href=u;$('#vmsg').textContent=u;
  $('#wC').href=wa(b.phone,custMsg(b));$('#wG').href=wa('',conf(b)+'\n\n'+u);
  $('#wK').hidden=!cap||!cap.phone;if(cap)$('#wK').href=wa(cap.phone,conf(b));
+ if(bt.partner){const sp=pSplit(b),ph=[loc(b.phone),loc(b.phone2)].filter(Boolean).join(' / ');
+  $('#vinfo').textContent+=' · 🤝 مركب شريك · عربون لينا '+fmt(sp.dep)+' (اتدفع '+fmt(b.paid)+') · عمولتنا '+fmt(sp.fee)+' · للشريك '+fmt(sp.toP)+' · على المركب '+fmt(sp.onB)+(b.partnerPaid?' · ✓ اتحاسب الشريك':'');
+  const msg='حجز من Morgana ⛵\n'+bt.name+'\n'+AR_D[new Date(b.date+'T12:00').getDay()]+' '+b.date.split('-').reverse().map(Number).join('/')+'\nمن '+hl(b.start.slice(11),'ar')+' الي '+hl(b.end.slice(11),'ar')+'\n'+tripLab(b,'ar')+(b.guests?'\n'+b.guests+' أفراد':'')+'\n\nالعميل: '+b.name+'\n'+ph+'\n\nالإجمالي '+fmt(b.total)+' · يتحصّل على المركب '+fmt(sp.onB)+' ج';
+  $('#wK').hidden=!bt.pphone;if(bt.pphone){$('#wK').href=wa(bt.pphone,msg);$('#wK').querySelector('button').textContent='📤 ابعت للريس بتاع '+bt.name}}
+ else{const kb=$('#wK').querySelector('button');if(kb&&kb.dataset.t)kb.textContent=kb.dataset.t}
  $('#vcx').textContent=b.status=='cancelled'?'رجّع الحجز':'إلغاء الحجز';$('#vdel').hidden=!ME.admin;$('#verr').textContent='';
  const pe=b.status=='pending';$('#vpend').hidden=!pe;if(pe){const dep=(b.deposit||b.total)-(b.paid||0);$('#vpayw').href=wa(b.phone,(b.lang=='en'?'Hello '+b.name+', to confirm your Morgana booking please pay ('+fmt(dep)+' EGP) by card here:\n':'أهلا '+b.name+'، لتأكيد حجزك مع Morgana ادفع قيمة الحجز ('+fmt(dep)+' ج) بالكارت من هنا:\n')+payUrl(b))}$('#vrcs').innerHTML='';
  if(pe){$('#vpaid').value=b.deposit||Math.ceil(b.total/2);$('#vpinfo').textContent='الإجمالي '+fmt(b.total)+' · العربون المطلوب '+fmt(b.deposit||Math.ceil(b.total/2))+(b.receipt?' · العميل رفع صورة التحويل':' · لسه ما رفعش صورة التحويل');
@@ -380,6 +401,9 @@ $('#ved').onclick=()=>openEdit(viewing);
 $('#vcx').onclick=async()=>{const a=viewing.status=='cancelled'?'restore':'cancel';if(a=='cancel'&&!confirm('تلغي الحجز ده؟'))return;const refund=a=='cancel'&&viewing.paid>0&&confirm('هترجّع العربون للعميل؟\nOK = أيوه هيترجع · Cancel = لأ مش راجع');const j=await api('/api/bookings/'+viewing.id,{action:a,refund});if(j.error){$('#verr').textContent=j.error=='clash'?'المركب اتحجز في نفس الوقت':j.error;return}dView.close();load()};
 $('#vdel').onclick=async()=>{if(!confirm('مسح نهائي للحجز؟ مش هيرجع تاني.'))return;await api('/api/bookings/'+viewing.id,{action:'delete'});dView.close();load()};
 // ---- settings (owner)
+function ptRow(p){return '<div class="ptr" data-id="'+esc(p.id||'')+'" style="border:1px dashed var(--line);border-radius:10px;padding:8px;margin:6px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px"><input class="pn" placeholder="اسم المركب" value="'+esc(p.name||'')+'"><input class="pc" inputmode="numeric" placeholder="عدد الأفراد" value="'+(p.cap||'')+'"><input class="pk" placeholder="اسم الريس" value="'+esc(p.captain||'')+'"><input class="pp" placeholder="موبايل الريس" value="'+esc(loc(p.phone||''))+'"><input class="pm" placeholder="المارينا / مكان التحرك" value="'+esc(p.marina||'')+'" style="grid-column:1/-1"></div>'}
+async function ptAcc(){const j=await api('/api/booking-settings',{action:'partner_accounts'});if(!j.accounts)return;
+ $('#ptAcc').innerHTML='<b>حساب الشركاء</b> (من العرابين اللي دفعهالنا العملاء، بعد عمولتنا):<br>'+j.accounts.map(a=>esc(a.name)+': '+(a.owed>0?'لهم عندنا <b>'+fmt(a.owed)+'</b>':a.owed<0?'لينا عندهم <b>'+fmt(-a.owed)+'</b>':'مفيش')+(a.count?' ('+a.count+' حجز)':'')+' · عمولتنا الكلية '+fmt(a.fees)+(a.count?' <button type="button" data-pset="'+a.id+'" style="width:auto">✓ اتحاسب</button>':'')).join('<br>')}
 function capRow(c){return '<div class="g2" style="margin-bottom:6px"><input class="cn" placeholder="اسم الريس" value="'+esc(c.name)+'"><input class="cp" placeholder="موبايل" value="'+esc(loc(c.phone))+'"></div>'}
 let SINFO=[];
 async function staffList(){const j=await api('/api/booking-settings',{action:'staff_info'});SINFO=j.staff||[];
@@ -390,9 +414,14 @@ async function staffList(){const j=await api('/api/booking-settings',{action:'st
 document.addEventListener('change',async e=>{const c=e.target.closest('[data-cb]');if(!c)return;const j=await api('/api/booking-settings',{action:'captain_boats',name:c.dataset.cb,boats:[c.value]});$('#serr').textContent=j.ok?'✓ '+c.dataset.cb+' بقى على '+boat(c.value).name+' — التنبيهات هتوصله لرحلات المركب ده بس':'⚠️ '+(j.error||'')});
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-cl]');if(c){const u=location.origin+'/captain?k='+c.dataset.cl;navigator.clipboard.writeText(u).then(()=>{c.textContent='اتنسخ ✓';setTimeout(()=>c.textContent='📋 لينك التطبيق',1500)});return}
  const n=e.target.closest('[data-nl]');if(n&&confirm('تعمل لينك جديد لـ '+n.dataset.nl+'؟ اللينك القديم هيبطل يشتغل، ولازم يفتح الجديد على موبايله.')){const j=await api('/api/booking-settings',{action:'captain_newlink',name:n.dataset.nl});if(j.key){await staffList();const u=location.origin+'/captain?k='+j.key;navigator.clipboard.writeText(u).catch(()=>{});$('#serr').textContent='✓ اللينك الجديد اتعمل واتنسخ — تقدر تنسخه تاني من «📋 لينك التطبيق»'}}});
-$('#set').onclick=()=>{$('#caps').innerHTML=CFG.captains.map(capRow).join('')||capRow({});$('#wadiMap').value=(CFG.marinas.wadi||{}).map||'';$('#portMap').value=(CFG.marinas.portrait||{}).map||'';staffList();$('#cpBoat').innerHTML=CFG.boats.map(b=>'<option value="'+b.id+'">⛵ '+esc(b.name)+'</option>').join('');$('#stKey').hidden=true;$('#cpKey').innerHTML='';$('#serr').textContent='';dSet.showModal()};
+$('#set').onclick=()=>{$('#pts').innerHTML=(CFG.partners||[]).map(ptRow).join('')||ptRow({});$('#ptFee').value=CFG.partnerFee??1500;$('#caps').innerHTML=CFG.captains.map(capRow).join('')||capRow({});$('#wadiMap').value=(CFG.marinas.wadi||{}).map||'';$('#portMap').value=(CFG.marinas.portrait||{}).map||'';staffList();$('#cpBoat').innerHTML=CFG.boats.map(b=>'<option value="'+b.id+'">⛵ '+esc(b.name)+'</option>').join('');$('#stKey').hidden=true;$('#cpKey').innerHTML='';$('#serr').textContent='';dSet.showModal()};
+$('#ptAdd').onclick=()=>$('#pts').insertAdjacentHTML('beforeend',ptRow({}));
+$('#ptSave').onclick=async()=>{const partners=[...document.querySelectorAll('#pts .ptr')].map(r=>({id:r.dataset.id,name:r.querySelector('.pn').value,cap:r.querySelector('.pc').value,captain:r.querySelector('.pk').value,phone:r.querySelector('.pp').value,marina:r.querySelector('.pm').value}));
+ const j=await sset({action:'partners',partners,fee:$('#ptFee').value});if(j){CFG.partners=j.partners;CFG.partnerFee=j.partnerFee;fillSelects();render();$('#serr').textContent='✓ اتحفظت مراكب الشركاء'}};
+$('#ptBox').addEventListener('toggle',()=>{if($('#ptBox').open)ptAcc()});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-pset]');if(b&&confirm('حوّلت للشريك حسابه؟ هتتقفل الحجوزات دي في حسابه.')){await api('/api/booking-settings',{action:'partner_settle',id:b.dataset.pset});ptAcc()}});
 $('#capAdd').onclick=()=>$('#caps').insertAdjacentHTML('beforeend',capRow({}));
-async function sset(body){const j=await api('/api/booking-settings',body);if(j.error){$('#serr').textContent=j.error;return null}CFG.captains=j.captains;CFG.marinas=j.marinas;CFG.staff=j.staff;CFG.boats=j.boats;$('#serr').textContent='اتحفظ ✓';return j}
+async function sset(body){const j=await api('/api/booking-settings',body);if(j.error){$('#serr').textContent=j.error;return null}CFG.captains=j.captains;CFG.marinas=j.marinas;CFG.staff=j.staff;CFG.boats=j.boats;if(j.partners){CFG.partners=j.partners;CFG.partnerFee=j.partnerFee}$('#serr').textContent='اتحفظ ✓';return j}
 $('#capSave').onclick=()=>sset({action:'captains',captains:[...document.querySelectorAll('#caps .g2')].map(r=>({name:r.querySelector('.cn').value,phone:r.querySelector('.cp').value}))});
 $('#mapSave').onclick=async()=>{await sset({action:'marina',id:'portrait',map:$('#portMap').value.trim()});await sset({action:'marina',id:'wadi',map:$('#wadiMap').value.trim()})};
 $('#stAdd').onclick=async()=>{const j=await sset({action:'add_staff',name:$('#stName').value});if(j){$('#stKey').hidden=false;$('#stKey').textContent='مفتاح '+$('#stName').value+' (ابعتهوله، مش هيظهر تاني):\n'+j.key+'\n\nاللينك: '+location.origin+'/staff';$('#stName').value='';staffList()}};

@@ -111,7 +111,7 @@ export function bookingNote(b, kind, by) {
   const head = {new: '🆕 حجز جديد', paid: '💳 حجز أونلاين اتدفع', cancel: '❌ حجز اتلغى', web: '🌐 حجز من الموقع مستني الدفع'}[kind] || '📅 حجز';
   const headEn = {new: 'New booking', paid: 'Paid online', cancel: 'Booking cancelled', web: 'Website booking awaiting payment'}[kind] || 'Booking';
   return {t: Date.now(), tag: 'bk-' + b.id + '-' + kind,
-    title: RLM + head + ' · ' + iso(headEn + ' · ' + (BOAT[b.boat] || b.boat)),
+    title: RLM + head + ' · ' + iso(headEn + ' · ' + (BOAT[b.boat] || b.boatName || b.boat)),
     body: RLM + `${dm(b.date)} · من ${hm(b.start)} لـ ${hm(b.end)} · ${iso(b.name || '')}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' ج' : ''}${by ? ' · سجّله ' + iso(by) : ''}` +
       '\n' + LRM + `${dmEn(b.date)} · ${hmEn(b.start)} – ${hmEn(b.end)} · ${b.name || ''}${b.total ? ' · ' + Number(b.total).toLocaleString('en-US') + ' EGP' : ''}${by ? ' · by ' + by : ''}`};
 }

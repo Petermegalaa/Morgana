@@ -1,5 +1,5 @@
 import {json, rid, normPhone} from '../../_lib.js';
-import {who, deny, listBookings, clash, getCfg} from '../../_bk.js';
+import {who, deny, listBookings, clash, getCfg, partnerOf} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
 import {EXTRAS} from '../../_price.js';
 import {syncBookings} from '../../_sheet.js';
@@ -24,7 +24,10 @@ export async function shape(env, body, prev = {}) {
     extras: body.extras === undefined ? prev.extras : Object.fromEntries(EXTRAS.map(k => [k, Math.min(60, num(body.extras && body.extras[k]))]).filter(([, v]) => v > 0)),
   };
   const bad = [];
-  if (!cfg.boats.some(x => x.id === b.boat)) bad.push('boat');
+  const pt = partnerOf(cfg, b.boat);
+  if (!cfg.boats.some(x => x.id === b.boat) && !pt) bad.push('boat');
+  if (pt) { b.partner = true; b.boatName = pt.name; b.fee = prev.partner && prev.fee != null ? prev.fee : (cfg.partnerFee ?? 1500); }
+  else { delete b.partner; delete b.boatName; delete b.fee; }
   if (!okDT(b.start) || !okDT(b.end) || b.end <= b.start) bad.push('time');
   if (!b.name) bad.push('name');
   if (!b.phone) bad.push('phone');
@@ -41,7 +44,7 @@ export async function onRequestGet({request, env}) {
   const from = u.searchParams.get('from') || '0000', to = u.searchParams.get('to') || '9999';
   const cfg = await getCfg(env);
   return json({ver: PAGE_VER, me, list: await listBookings(env, from, to),
-    cfg: {boats: cfg.boats, marinas: cfg.marinas, captains: cfg.captains, staff: me.admin ? cfg.staff.map(s => s.name) : undefined}});
+    cfg: {boats: cfg.boats, partners: cfg.partners, partnerFee: cfg.partnerFee, marinas: cfg.marinas, captains: cfg.captains, staff: me.admin ? cfg.staff.map(s => s.name) : undefined}});
 }
 
 // POST /api/bookings  → create
@@ -51,7 +54,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   const {b, bad} = await shape(env, body, {id: rid(10), tok: rid(14), created: Date.now(), by: me.name, status: 'confirmed'});
   if (bad.length) return json({error: 'invalid', fields: bad}, 400);
   // staff booking waiting for the deposit, paid by card through a payment link
-  if (body.pending && !body.cancelled) { b.status = 'pending'; b.deposit = Math.max(1, num(body.deposit) || b.total); b.paid = 0; }
+  if (body.pending && !body.cancelled) { b.status = 'pending'; b.deposit = b.partner ? Math.ceil(b.total / 2) : Math.max(1, num(body.deposit) || b.total); b.paid = 0; }
   if (body.cancelled) { b.status = 'cancelled'; b.refund = body.refund ? 'deposit' : 'none'; b.log = [{t: Date.now(), by: me.name, a: 'cancel'}]; }
   const c = b.status === 'cancelled' ? null : await clash(env, b);
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);

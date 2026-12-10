@@ -1,6 +1,6 @@
 import {listSubs, pushLog, deliver, notifyDue} from '../_push.js';
 import {json, sha256, rid, normPhone} from '../_lib.js';
-import {who, deny, getCfg, listBookings} from '../_bk.js';
+import {who, deny, getCfg, listBookings, partnerSplit} from '../_bk.js';
 import {sheetScript} from '../_sheetscript.js';
 import {pingSheet, syncBookings, syncLedger} from '../_sheet.js';
 
@@ -69,9 +69,29 @@ export async function onRequestPost({request, env}) {
     const key = rid(12) + '-' + rid(12); s.keyHash = await sha256(key); s.link = key; extra = {key};
   } else if (body.action === 'remove_staff') {
     cfg.staff = cfg.staff.filter(s => s.name !== body.name);
+  } else if (body.action === 'partners') {   // partner boats (internal only)
+    const old = Object.fromEntries((cfg.partners || []).map(p => [p.id, p]));
+    cfg.partners = (body.partners || []).map(p => {
+      const name = String(p.name || '').trim().slice(0, 40); if (!name) return null;
+      const id = p.id && old[p.id] ? p.id : 'x-' + (name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || rid(6));
+      return {id, name, cap: Math.max(0, Math.min(200, Number(p.cap) || 0)), captain: String(p.captain || '').slice(0, 60), phone: normPhone(p.phone) || '', marina: String(p.marina || '').slice(0, 120)};
+    }).filter(Boolean);
+    if (body.fee !== undefined) cfg.partnerFee = Math.max(0, Math.round(Number(body.fee) || 0));
+  } else if (body.action === 'partner_accounts') {   // what we owe each partner from deposits we collected
+    const all = (await listBookings(env, '2020-01-01', '2099-12-31')).filter(b => b.partner && b.status === 'confirmed');
+    const acc = (cfg.partners || []).map(p => {
+      const open = all.filter(b => b.boat === p.id && !b.partnerPaid);
+      return {id: p.id, name: p.name, owed: open.reduce((a, b) => a + Math.min(b.paid || 0, partnerSplit(b, cfg.partnerFee).deposit) - partnerSplit(b, cfg.partnerFee).fee, 0), count: open.length,
+        fees: all.filter(b => b.boat === p.id).reduce((a, b) => a + partnerSplit(b, cfg.partnerFee).fee, 0)};
+    });
+    return json({ok: true, accounts: acc});
+  } else if (body.action === 'partner_settle') {     // we paid the partner: mark those bookings settled
+    const all = (await listBookings(env, '2020-01-01', '2099-12-31')).filter(b => b.partner && b.status === 'confirmed' && b.boat === body.id && !b.partnerPaid);
+    for (const b of all) { b.partnerPaid = {t: Date.now(), by: me.name}; await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b)); }
+    return json({ok: true, settled: all.length});
   } else if (body.action === 'boats') {
     cfg.boats = (body.boats || []).map(b => ({id: String(b.id).replace(/[^a-z0-9-]/g, '').slice(0, 20), name: String(b.name).slice(0, 30), cap: Number(b.cap) || 0, marina: b.marina === 'wadi' ? 'wadi' : 'portrait'})).filter(b => b.id && b.name);
   } else return json({error: 'action'}, 400);
   await env.BOATS.put('cfg', JSON.stringify(cfg));
-  return json({ok: true, ...extra, captains: cfg.captains, marinas: cfg.marinas, staff: cfg.staff.map(s => s.name), roles: Object.fromEntries(cfg.staff.map(s => [s.name, s.role || 'staff'])), boats: cfg.boats});
+  return json({ok: true, ...extra, captains: cfg.captains, marinas: cfg.marinas, staff: cfg.staff.map(s => s.name), roles: Object.fromEntries(cfg.staff.map(s => [s.name, s.role || 'staff'])), boats: cfg.boats, partners: cfg.partners, partnerFee: cfg.partnerFee});
 }
