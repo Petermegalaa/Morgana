@@ -69,6 +69,7 @@ hr{border:0;border-top:1px solid #dde2e0;margin:30px 0}
 ul{margin:8px 0 0;padding-left:20px;line-height:1.8}ul.ar{padding:0 20px 0 0;text-align:right}a{color:#243f3b}
 .end{border-top:1px solid #b6a76a;margin-top:34px;padding-top:20px}.end b{font-size:17px}
 .tools{max-width:820px;margin:0 auto 30px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}.tools button{font:inherit;padding:11px 18px;border-radius:10px;border:0;background:#243f3b;color:#fff;cursor:pointer}.tools button+button{background:#fff;color:#243f3b;border:1px solid #243f3b}
+.tools .mybk{font:inherit;padding:11px 18px;border-radius:10px;background:#fff;color:#243f3b;border:1px solid #243f3b;text-decoration:none}
 @media(max-width:640px){.page{margin:0}.top,.body{padding:28px 22px}.top{flex-direction:column;align-items:flex-start}.top .st{font-size:13px}.top h1{font-size:32px}.name{font-size:22px}.due b{font-size:24px}}
 @media print{body{background:#fff}.page{margin:0;box-shadow:none;max-width:none}.tools{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style></head><body>
@@ -92,9 +93,10 @@ ${lab('notes').replace('<p class="lab"', '<p class="lab" style="margin-top:28px"
 <ul class="ar"><li>${A.n1}</li><li>${A.n2}</li><li>${A.n3}</li>${boat.marina === 'wadi' ? `<li>${A.n4}</li>` : ''}</ul>
 <div class="end"><b>${E.thanks}</b><b class="ar sub2" style="font-size:17px;color:inherit">${A.thanks}</b><div class="sub">${E.see} · morganayacht.com</div><div class="sub ar sub2">${A.see}</div></div>
 </div></div>
-<div class="tools"><button onclick="print()">Save PDF · حفظ PDF</button><button id="shot">Save image / share · حفظ كصورة</button></div>
+<div class="tools"><button onclick="print()">Save PDF · حفظ PDF</button><button id="shot">Save image / share · حفظ كصورة</button><a class="mybk" href="/my">📋 حجوزاتي · My bookings</a></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
+try{var M=JSON.parse(localStorage.getItem('mybk')||'[]').filter(function(x){return x.url!==location.pathname});M.unshift({ref:'${ref}',date:'${b.date}',boat:${JSON.stringify(boat.name)},url:location.pathname});localStorage.setItem('mybk',JSON.stringify(M.slice(0,20)))}catch(e){}
 document.getElementById('shot').onclick=async function(){var c=await html2canvas(document.getElementById('inv'),{scale:2,backgroundColor:'#fff'});c.toBlob(async function(bl){var f=new File([bl],'Morgana-${ref}.png',{type:'image/png'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Morgana'});return}}catch(e){}
  var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=f.name;a.click()},'image/png')};

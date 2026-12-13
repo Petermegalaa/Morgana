@@ -49,7 +49,7 @@ export async function bookPage(request, env, L) {
   const t = T[L], labels = Object.fromEntries(Object.entries(ITEM_LABEL).map(([k, v]) => [k, v[L]]));
   const tpl = await (await env.ASSETS.fetch(new URL(L === 'en' ? '/en' : '/', request.url))).text();
   const main = `<main id="top"><section class="blk g bk"><div class="in" style="padding-top:110px">
-<p class="mini"><a href="${t.otherHref}" lang="${L === 'en' ? 'ar' : 'en'}">${t.other}</a></p>
+<p class="mini"><a href="${t.otherHref}" lang="${L === 'en' ? 'ar' : 'en'}">${t.other}</a> · <a href="${L === 'en' ? '/en/my' : '/my'}">${L === 'en' ? '📋 My bookings' : '📋 حجوزاتي'}</a></p>
 <h1>${t.h1}</h1><p class="lead">${t.lead}</p>
 <div class="bk-grid">
 <form id="bf" autocomplete="on" novalidate>

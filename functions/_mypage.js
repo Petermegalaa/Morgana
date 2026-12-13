@@ -1,0 +1,71 @@
+// /my and /en/my — "My bookings": no account or password. Shows bookings saved on this device, and finds the rest
+// with the mobile number + any one booking number (on the WhatsApp confirmation, the payment page and the invoice).
+const WA = '201028816191';
+const T = {
+  ar: {title: 'حجوزاتي | Morgana Yacht', h1: 'حجوزاتي', lead: 'شوف حجزك وفاتورتك في أي وقت، من غير حساب ولا باسورد.',
+    dev: 'محفوظة على الجهاز ده', find: 'دوّر على حجوزاتك', phone: 'رقم الموبايل اللي حجزت بيه', ref: 'رقم الحجز',
+    refh: 'هتلاقيه في رسالة التأكيد على واتساب أو الفاتورة أو صفحة الدفع، 6 حروف وأرقام زي K7Q2MX.', go: 'اعرض حجوزاتي',
+    none: 'مفيش حجوزات بالرقم ده ورقم الحجز ده. اتأكد منهم أو', wa: 'ابعتلنا على واتساب', limit: 'محاولات كتير النهارده، ابعتلنا على واتساب.', net: 'في مشكلة في الاتصال، جرب تاني.',
+    inv: 'الفاتورة', st: {confirmed: 'مؤكد', pending: 'في انتظار الدفع', cancelled: 'ملغي'}, past: 'رحلة سابقة', paid: 'المدفوع', total: 'الإجمالي', cur: 'جنيه',
+    lost: 'مش فاكر رقم الحجز؟', lostm: 'عايز رقم حجزي، الموبايل اللي حجزت بيه: ', other: 'English', otherHref: '/en/my', book: '💳 احجز رحلة جديدة', bookHref: '/book'},
+  en: {title: 'My bookings | Morgana Yacht', h1: 'My bookings', lead: 'See your booking and invoice any time — no account or password needed.',
+    dev: 'Saved on this device', find: 'Find your bookings', phone: 'Mobile number used for the booking', ref: 'Booking number',
+    refh: 'It is on the WhatsApp confirmation, the invoice and the payment page — 6 letters and digits like K7Q2MX.', go: 'Show my bookings',
+    none: 'No bookings match this number and booking number. Please check them or', wa: 'message us on WhatsApp', limit: 'Too many attempts today, please message us on WhatsApp.', net: 'Connection problem, please try again.',
+    inv: 'Invoice', st: {confirmed: 'Confirmed', pending: 'Awaiting payment', cancelled: 'Cancelled'}, past: 'Past trip', paid: 'Paid', total: 'Total', cur: 'EGP',
+    lost: 'Forgot your booking number?', lostm: 'I need my booking number, my mobile is: ', other: 'عربي', otherHref: '/my', book: '💳 Book a new trip', bookHref: '/en/book'},
+};
+export async function myPage(request, env, L) {
+  const t = T[L];
+  const tpl = await (await env.ASSETS.fetch(new URL(L === 'en' ? '/en' : '/', request.url))).text();
+  const main = `<main id="top"><section class="blk g my"><div class="in" style="padding-top:110px;max-width:760px">
+<p class="mini"><a href="${t.otherHref}" lang="${L === 'en' ? 'ar' : 'en'}">${t.other}</a></p>
+<h1>${t.h1}</h1><p class="lead">${t.lead}</p>
+<div id="devb" hidden><h2>${t.dev}</h2><div id="dev" class="lst"></div></div>
+<div class="card2"><h2>${t.find}</h2><form id="ff" autocomplete="on">
+<label>${t.phone}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
+<label>${t.ref}<input name="ref" autocapitalize="characters" maxlength="10" placeholder="K7Q2MX" required style="text-transform:uppercase;letter-spacing:2px"></label>
+<p class="hint">${t.refh}</p><button class="btn coral" id="fgo">${t.go}</button><p id="fmsg" class="err" aria-live="polite"></p></form>
+<p class="hint"><a id="lost" target="_blank" rel="noopener" href="https://wa.me/${WA}">${t.lost}</a></p></div>
+<div id="res" class="lst"></div>
+<p style="margin-top:22px"><a class="btn coral" href="${t.bookHref}">${t.book}</a></p>
+</div></section></main>
+<style>
+.my h2{font-size:1.25rem;margin:22px 0 10px}.my label{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:600}
+.my input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink)}
+.my .card2{background:var(--shell);border-radius:20px;padding:6px 20px 16px;margin-top:18px}.my .hint{font-size:.9rem;color:var(--mute);margin:4px 0 10px}
+.my .btn{border:0;cursor:pointer}.my .err{color:var(--coral);font-weight:700}
+.lst{display:grid;gap:10px;margin-top:12px}.bkc{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--shell);border-radius:16px;padding:14px 16px}
+.bkc b{font-size:1.05rem}.bkc small{display:block;color:var(--mute);margin-top:3px}.bkc a{font-weight:700;color:var(--coral);white-space:nowrap}
+.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff;background:#1e8e3e;margin-inline-start:8px;vertical-align:middle}.pill.p{background:#d32f2f}.pill.x,.pill.o{background:#6b7774}
+.my [hidden]{display:none!important}
+</style>
+<script>(function(){
+var L=${JSON.stringify(L)},T=${JSON.stringify({none: t.none, wa: t.wa, limit: t.limit, net: t.net, inv: t.inv, st: t.st, past: t.past, paid: t.paid, total: t.total, cur: t.cur, lostm: t.lostm})},WA=${JSON.stringify(WA)};
+function $(i){return document.getElementById(i)}
+function fd(d){try{return new Date(d+'T12:00').toLocaleDateString(L==='en'?'en-GB':'ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
+function card(x){var c=document.createElement('div');c.className='bkc';var l=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
+ b.textContent=fd(x.date)+' · ';var bd=document.createElement('bdi');bd.textContent=x.boat||'Morgana';b.appendChild(bd);
+ if(x.status){var p=document.createElement('span');p.className='pill '+(x.past&&x.status==='confirmed'?'o':x.status==='pending'?'p':x.status==='cancelled'?'x':'');p.textContent=x.past&&x.status==='confirmed'?T.past:T.st[x.status]||x.status;b.appendChild(p)}
+ s.textContent='No. '+x.ref+(x.total?' · '+T.total+' '+Number(x.total).toLocaleString('en-US')+' '+T.cur+' · '+T.paid+' '+Number(x.paid||0).toLocaleString('en-US'):'');
+ l.append(b,s);var a=document.createElement('a');a.href=x.url||x.invoice;a.textContent=T.inv+' ←';if(L==='en')a.textContent='→ '+T.inv;c.append(l,a);return c}
+var M=[];try{M=JSON.parse(localStorage.getItem('mybk')||'[]')}catch(e){}
+if(M.length){$('devb').hidden=false;M.forEach(function(x){$('dev').appendChild(card(x))})}
+$('ff').phone.addEventListener('input',function(){$('lost').href='https://wa.me/'+WA+'?text='+encodeURIComponent(T.lostm+this.value)});
+$('ff').onsubmit=async function(e){e.preventDefault();var m=$('fmsg');m.textContent='';$('res').innerHTML='';$('fgo').disabled=true;
+ try{var r=await fetch('/api/book/find',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({phone:this.phone.value,ref:this.ref.value})}),j=await r.json();
+  if(j.ok){j.list.forEach(function(x){$('res').appendChild(card(x))});try{var S=JSON.parse(localStorage.getItem('mybk')||'[]');j.list.forEach(function(x){if(x.status!=='cancelled'&&!S.some(function(y){return y.url===x.invoice}))S.push({ref:x.ref,date:x.date,boat:x.boat,url:x.invoice})});localStorage.setItem('mybk',JSON.stringify(S.slice(0,20)))}catch(e){}
+   $('res').scrollIntoView({behavior:'smooth'})}
+  else if(j.error==='limit')m.textContent=T.limit;
+  else{m.textContent=T.none+' ';var a=document.createElement('a');a.href='https://wa.me/'+WA;a.target='_blank';a.textContent=T.wa;m.appendChild(a)}
+ }catch(e){m.textContent=T.net}$('fgo').disabled=false};
+})();</script>`;
+  const html = tpl.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
+    .replace(/<main id="top">[\s\S]*<\/main>/, () => main)
+    .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${t.title}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${t.lead}">`)
+    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://www.morganayacht.com${L === 'en' ? '/en/my' : '/my'}">`)
+    .replace(/<link rel="alternate" hreflang[^>]*>\s*/g, '')
+    .replace('<head>', '<head><meta name="robots" content="noindex">');
+  return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
+}

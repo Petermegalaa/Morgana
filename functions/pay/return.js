@@ -5,7 +5,10 @@ const page = (ar, en, href, ok) => new Response(`<!doctype html><meta charset="u
 <title>Morgana</title><body style="font-family:Tahoma,system-ui,sans-serif;background:#f5f4f0;display:grid;place-items:center;min-height:100vh;margin:0">
 <div style="background:#fff;border-radius:20px;padding:28px;max-width:420px;text-align:center;box-shadow:0 4px 30px rgba(0,0,0,.08)">
 <div style="font-size:48px">${ok ? '✅' : '❌'}</div><h2 dir="rtl">${ar}</h2><p>${en}</p>
-<a href="${href}" style="display:inline-block;margin-top:10px;background:#D9583B;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none">${ok ? 'فاتورة الحجز · Invoice' : 'رجوع · Back'}</a></div>`,
+<a href="${href}" style="display:inline-block;margin-top:10px;background:#D9583B;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none">${ok ? 'فاتورة الحجز · Invoice' : 'رجوع · Back'}</a>${ok ? `<p dir="rtl" style="margin:16px 0 4px;font-size:15px">رقم الحجز · Booking no. <b style="letter-spacing:2px">${ok.ref}</b></p>
+<a href="https://wa.me/?text=${encodeURIComponent('حجز Morgana · Morgana booking ' + ok.ref + '\nhttps://www.morganayacht.com' + href)}" style="display:block;margin-top:10px;background:#25D366;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none">📲 ابعت الفاتورة لنفسك على واتساب · Save to WhatsApp</a>
+<a href="/my" style="display:block;margin-top:10px;color:#243f3b;padding:10px;border:1px solid #243f3b;border-radius:12px;text-decoration:none">📋 حجوزاتي · My bookings</a>
+<script>try{var M=JSON.parse(localStorage.getItem('mybk')||'[]').filter(function(x){return x.url!==${JSON.stringify(href)}});M.unshift({ref:${JSON.stringify(ok.ref)},date:${JSON.stringify(ok.date)},boat:${JSON.stringify(ok.boat)},url:${JSON.stringify(href)}});localStorage.setItem('mybk',JSON.stringify(M.slice(0,20)))}catch(e){}</script>` : ''}</div>`,
   {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 
 export async function onRequestGet({request, env}) {
@@ -23,5 +26,5 @@ export async function onRequestGet({request, env}) {
     return page('الدفع ما تمّش', 'The payment did not go through. You can try again.', `/api/pay/kashier?id=${b0.id}&tok=${b0.tok}`, false);
   }
   await applyPayment(env, {orderId, transactionId: p.get('transactionId'), amount: p.get('amount')});
-  return page('تم الدفع وتأكيد حجزك 🎉', 'Payment received — your booking is confirmed.', inv, true);
+  return page('تم الدفع وتأكيد حجزك 🎉', 'Payment received — your booking is confirmed.', inv, {ref: b0.id.slice(0, 6).toUpperCase(), date: b0.date, boat: ({morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette'})[b0.boat] || b0.boatName || 'Morgana'});
 }
