@@ -2,7 +2,7 @@ import {syncBookings} from './_sheet.js';
 import {notifyStaff, notifyCaptains, bookingNote} from './_push.js';
 // Kashier hosted checkout (card / wallet). Needs env.KASHIER_API_KEY (Payment API key) and env.KASHIER_MID.
 // env.KASHIER_MODE = 'live' switches off test mode (default: test).
-import {getCfg} from './_bk.js';
+import {getCfg, clash} from './_bk.js';
 
 const enc = new TextEncoder();
 export async function hmacHex(key, msg) {
@@ -54,10 +54,19 @@ export async function applyPayment(env, {orderId, transactionId, amount}) {
   const amt = Math.round(Number(amount) || 0);
   b.payments = (b.payments || []).concat({tx, amount: amt, via: 'Kashier', at: Date.now()});
   b.paid = b.payments.reduce((s, p) => s + p.amount, 0);
-  if (b.status !== 'cancelled') { b.status = 'confirmed'; b.confirmedBy = 'Kashier (كارت / محفظة)'; }
+  // paid after a staff booking took this time (the customer was still on the card page): keep the money on record,
+  // don't double-book; staff get an urgent alert to move the day or refund
+  const lost = b.status === 'pending' && b.released && await clash(env, b);
+  if (lost) { b.conflict = {with: lost.id, name: lost.name, at: Date.now()}; }
+  else if (b.status !== 'cancelled') { b.status = 'confirmed'; b.confirmedBy = 'Kashier (كارت / محفظة)'; delete b.released; }
   b.log = (b.log || []).concat({t: Date.now(), by: 'kashier', a: 'paid', tx, amount: amt});
   await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
   try { await syncBookings(env, [b]); } catch (e) {}
+  if (b.conflict) {
+    await notifyStaff(env, {t: Date.now(), tag: 'bk-' + b.id + '-conflict', title: '⚠️ دفع على ميعاد اتحجز · Paid for a taken slot',
+      body: `${b.name} دفع ${amt.toLocaleString('en-US')} ج ليوم ${b.date} بس الميعاد اتحجز لـ ${b.conflict.name}. كلّمه: غيّر اليوم أو رجّع المبلغ.\n${b.name} paid ${amt} EGP for ${b.date}, already booked for ${b.conflict.name}. Move the day or refund.`, url: '/staff'});
+    return b;
+  }
   const note = bookingNote(b, 'paid', b.source === 'الموقع' ? '' : b.by);
   await notifyStaff(env, note);
   await notifyCaptains(env, {...note, tag: note.tag + '-cap', body: note.body.replace(/ · سجّله [^\n]*/, '').replace(/ · by .*$/, '')}, b.boat);   // the boat's captain too, right away

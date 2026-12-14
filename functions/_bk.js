@@ -79,6 +79,23 @@ export const addDays = (d, n) => {
 };
 
 // Another active booking of the same boat whose time overlaps [start, end)?
+// A staff booking always wins over an unpaid reservation on the same boat and time: a website checkout that has not paid
+// (and, when the staff booking is confirmed, a payment link that has not been paid) is released right away, so the day
+// is the staff's and that customer gets "this day was just booked" if they try to pay later.
+export async function bumpUnpaid(env, b, by) {
+  if (b.status === 'cancelled') return [];
+  const near = await listBookings(env, addDays(b.date, -2), addDays(b.date, 2), true), out = [];
+  for (const x of near) {
+    if (x.id === b.id || x.boat !== b.boat || !(x.start < b.end && b.start < x.end)) continue;
+    if (x.status !== 'pending' || x.released || x.paid > 0 || x.receipt || !holds(x)) continue;
+    if (x.source !== 'الموقع' && b.status !== 'confirmed') continue;
+    x.released = Date.now(); x.bumpedBy = by;
+    x.log = (x.log || []).concat({t: Date.now(), by, a: 'released (staff booked this time)'});
+    await env.BOATS.put(`bk:${x.date}:${x.id}`, JSON.stringify(x));
+    out.push(x);
+  }
+  return out;
+}
 export async function clash(env, b) {
   const near = await listBookings(env, addDays(b.date, -2), addDays(b.date, 2), true);   // exact list: never double-book
   return near.find(x => x.id !== b.id && holds(x) && x.boat === b.boat && x.start < b.end && b.start < x.end) || null;
