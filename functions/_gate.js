@@ -28,6 +28,13 @@ async function notFound(env, request) {
 // Returns a Response when the request must be blocked/redirected, or null to continue.
 export async function gate(request, env) {
   const url = new URL(request.url), p = decodeURIComponent(url.pathname);
+  // the test copy shares the live bookings storage and uses Kashier TEST mode (fake cards): only staff may book or pay there,
+  // otherwise anyone could confirm a real day on the live calendar with a test card number
+  if (url.hostname.endsWith('.pages.dev') && /^\/(en\/)?book\/?$|^\/api\/(book|pay|acct)(\/|$)|^\/pay\//.test(p) && !p.startsWith('/api/pay/kashier-webhook') && !(await keyOk(env, cookieKey(request)))) {
+    const qk = url.searchParams.get('k');
+    if (qk && await keyOk(env, qk)) { url.searchParams.delete('k'); return new Response(null, {status: 302, headers: {location: url.pathname + url.search, 'set-cookie': `mk=${encodeURIComponent(qk)}; Path=/; Max-Age=2592000; HttpOnly; Secure; SameSite=Lax`}}); }
+    return p.startsWith('/api/') ? new Response(JSON.stringify({error: 'test_site_staff_only'}), {status: 403, headers: {'content-type': 'application/json'}}) : notFound(env, request);
+  }
   if (!marketOpen(env) && MARKET.some(r => r.test(p))) {
     // the boat-listing images stay reachable for already-stored listings only through staff tools
     return p.startsWith('/api/') ? new Response(JSON.stringify({error: 'closed'}), {status: 403, headers: {'content-type': 'application/json'}}) : notFound(env, request);

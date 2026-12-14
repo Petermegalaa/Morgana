@@ -52,6 +52,7 @@ export async function applyPayment(env, {orderId, transactionId, amount}) {
   const tx = String(transactionId || orderId);
   if ((b.payments || []).some(p => p.tx === tx)) return b;
   const amt = Math.round(Number(amount) || 0);
+  if (env.KASHIER_MODE !== 'live') b.testPayment = true;   // made with a Kashier test card on the test copy (staff only)
   b.payments = (b.payments || []).concat({tx, amount: amt, via: 'Kashier', at: Date.now()});
   b.paid = b.payments.reduce((s, p) => s + p.amount, 0);
   // paid after a staff booking took this time (the customer was still on the card page): keep the money on record,
