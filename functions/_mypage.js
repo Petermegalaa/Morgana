@@ -41,7 +41,7 @@ export async function myPage(request, env, L) {
  <details class="alt" id="altd"><summary>${t.alt}</summary>${form('ff', t.go)}<p class="hint"><a href="https://wa.me/${WA}" target="_blank" rel="noopener">${t.lost}</a></p><div id="res" class="lst"></div></details>
 </div>
 <div id="in" hidden>
- <div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div><button type="button" id="gx" class="lnk">${t.out}</button></div>
+ <div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div></div>
  <h2 id="uph">${t.up}</h2><div id="upl" class="lst"></div>
  <div class="empty" id="empty" hidden><p>${t.empty}</p><a class="btn coral" href="${t.bookHref}">${t.book}</a><button type="button" class="lnk2" id="eadd">${t.eadd}</button></div>
  <h2 id="pah" hidden>${t.past}</h2><div id="pal" class="lst"></div>
@@ -99,7 +99,7 @@ function list(bk){var by=function(a,b){return a.date<b.date?-1:a.date>b.date?1:0
  $('empty').hidden=!!up.length;$('uph').hidden=!up.length&&!pa.length?true:false;$('pah').hidden=!pa.length}
 function show(j){var u=j.user;if(NX){$('out').hidden=true;$('signing').hidden=false;location.replace(NX);return}$('load').hidden=true;$('out').hidden=true;$('in').hidden=false;
  $('gname').textContent=T.hi+' '+(u.name||'');$('gmail').textContent=u.email||'';if(u.pic)$('gpic').src=u.pic;$('gph').value=u.phone||'';list(j.bookings);
- try{localStorage.setItem('mbname',u.name||'');if(u.phone)localStorage.setItem('mbphone',u.phone)}catch(e){}}
+ if(!/(?:^|; )cu=/.test(document.cookie))document.cookie='cu='+encodeURIComponent((u.name||'✓').split(' ')[0])+'; Path=/; Secure; SameSite=Lax; Max-Age=7776000';try{localStorage.setItem('mbname',u.name||'');if(u.phone)localStorage.setItem('mbphone',u.phone)}catch(e){}}
 function post(b){return fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
 function lookup(fm,url,done){fm.onsubmit=async function(e){e.preventDefault();var m=fm.querySelector('.msg'),b=fm.querySelector('button');m.textContent='';b.disabled=true;
  try{var j=await (await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'link',phone:fm.phone.value,ref:fm.ref.value})})).json();
@@ -107,7 +107,6 @@ function lookup(fm,url,done){fm.onsubmit=async function(e){e.preventDefault();va
 lookup($('ff'),'/api/book/find',function(j){$('res').innerHTML='';j.list.forEach(function(x){$('res').append(card(x))})});
 lookup($('lf'),'/api/acct',function(j){list(j.bookings);$('gphm').textContent=T.saved;scrollTo({top:0,behavior:'smooth'})});
 $('eadd').onclick=function(){$('mored').open=true;$('lf').scrollIntoView({behavior:'smooth',block:'center'});$('lf').phone.focus()};
-$('gx').onclick=async function(){await post({action:'logout'});try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
 $('gphs').onclick=async function(){var j=await post({action:'phone',phone:$('gph').value});$('gphm').textContent=j.user?(j.other?T.found.replace('{n}',j.other):T.saved):'✗';
  if(j.other){$('lf').phone.value=$('gph').value;$('lf').ref.focus()}if(j.user&&j.user.phone)try{localStorage.setItem('mbphone',j.user.phone)}catch(e){}};
 fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user)return show(j);$('load').hidden=true;$('out').hidden=false;if(NX)$('altd').hidden=true;if(!j.clientId)return;

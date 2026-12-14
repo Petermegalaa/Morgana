@@ -11,7 +11,7 @@ export async function onRequest({request, env, next}) {
   let res = await next();
   const url = new URL(request.url), p = decodeURIComponent(url.pathname);
   const html = (res.headers.get('content-type') || '').includes('text/html');
-  if (html && request.method === 'GET' && !/^\/(en\/)?book\/?$|^\/(staff|captain|invoice)/.test(p) && (bookingOpen(env) || await staffUnlocked(request, env))) res = bookLinks(res, p.startsWith('/en'));
+  if (html && request.method === 'GET' && !/^\/(staff|captain|invoice)/.test(p) && (bookingOpen(env) || await staffUnlocked(request, env))) res = bookLinks(res, p.startsWith('/en'));
   if (!url.hostname.endsWith('.pages.dev')) return res;
   const r = new Response(res.body, res);
   r.headers.set('X-Robots-Tag', 'noindex');
@@ -21,8 +21,10 @@ export async function onRequest({request, env, next}) {
 function bookLinks(res, en) {
   const href = en ? '/en/book' : '/book', label = en ? '💳 Book &amp; pay online' : '💳 احجز وادفع أونلاين', short = en ? '💳 Book online' : '💳 احجز أونلاين';
   return new HTMLRewriter()
-    .on('head', {element(e) { e.append('<style>.nav .in>ul li.bkli a{color:#d9553b;font-weight:700}.nav .in>ul li.bkli a{white-space:nowrap}@media(max-width:1499px){.nav .in>ul li.bkli{display:none}}#mnav li.bkli a{color:#d9553b;font-weight:700}.ctas .btn.bkbtn{display:inline-flex;align-items:center;gap:6px}</style>', {html: true}); }})
+    .on('head', {element(e) { e.append('<style>.nav .in>ul li.bkli a{color:#d9553b;font-weight:700}#mnav li.acli{border-top:1px solid color-mix(in srgb,currentColor 15%,transparent)}#mnav li.acli+li.acli{border-top:0}.nav .in>ul li.bkli a{white-space:nowrap}@media(max-width:1499px){.nav .in>ul li.bkli{display:none}}#mnav li.bkli a{color:#d9553b;font-weight:700}.ctas .btn.bkbtn{display:inline-flex;align-items:center;gap:6px}</style>', {html: true}); }})
     .on('nav#nav .in > ul > li:nth-child(2)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${short}</a></li>`, {html: true}); }})
+    .on('#mnav ul', {element(e) { e.append(`<li class="acli"><a href="${en ? '/en/my' : '/my'}" id="accl">👤 ${en ? 'Sign in' : 'تسجيل الدخول'}</a></li><li class="acli" id="acout" hidden><a href="#" id="acoutl">↩ ${en ? 'Sign out' : 'تسجيل الخروج'}</a></li>`, {html: true}); }})
+    .on('body', {element(e) { e.append(`<script>(function(){var m=document.cookie.match(/(?:^|; )cu=([^;]*)/),a=document.getElementById('accl'),o=document.getElementById('acout');if(!a||!m)return;var n=decodeURIComponent(m[1]);a.textContent='👤 '+${JSON.stringify(en ? 'My account' : 'حسابي')}+(n&&n!=='✓'?' ('+n+')':'');o.hidden=false;document.getElementById('acoutl').onclick=function(ev){ev.preventDefault();fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:'{"action":"logout"}'}).then(function(){try{google.accounts.id.disableAutoSelect()}catch(x){}location.href=${JSON.stringify(en ? '/en' : '/')}})}})()</script>`, {html: true}); }})
     .on('#mnav ul > li:nth-child(3)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${label}</a></li><li class="myli"><a href="${en ? '/en/my' : '/my'}">${en ? '📋 My bookings' : '📋 حجوزاتي'}</a></li>`, {html: true}); }})
     .transform(res);
 }
