@@ -194,7 +194,7 @@ function partBox(){const el=$('#fpart');if(!el)return;const bt=boat($('#fboat').
  el.hidden=false;el.innerHTML=(mFree?'<div class="alert" style="margin:0 0 8px">⚠️ <b>Morgana فاضية في المعاد ده</b>'+(g?' وتشيل '+g+' أفراد':'')+' — رشّحها للعميل الأول.</div>':'')+
   '<b>🤝 حجز على مركب شريك: '+esc(bt.name)+'</b><div class="hint" style="margin:4px 0 0">العربون (نص الإجمالي) لينا: <b>'+fmt(sp.dep)+'</b> · عمولتنا: <b>'+fmt(sp.fee)+'</b> · نحوّل للشريك: <b>'+fmt(sp.toP)+'</b> · الباقي على المركب للريس: <b>'+fmt(sp.onB)+'</b><br>💳 لو عملت لينك دفع، هيبقى بالعربون بس ('+fmt(sp.dep)+').</div>'}
 ['#fboat','#fdate','#ft1','#ft2','#ftotal'].forEach(q=>{const e=$(q);if(e)e.addEventListener('input',partBox),e.addEventListener('change',partBox)});
-function formData(){const fd=Object.fromEntries(new FormData(F));if(fd.pending){fd.pending=true;fd.deposit=fd.total}else delete fd.pending;const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
+function formData(){const fd=Object.fromEntries(new FormData(F));if(fd.pending){fd.pending=true;fd.deposit=Math.ceil((+fd.total||0)/2)}else delete fd.pending;const p=PRESET[fd.trip];const d2=p?addD(fd.date,p[2]):(fd.t2<=fd.t1?addD(fd.date,1):fd.date);
  const extras={};XK.forEach(k=>{const n=Math.max(0,parseInt(fd['x_'+k])||0);delete fd['x_'+k];if(n)extras[k]=n});
  return {...fd,extras,holiday:$('#fhol').checked,start:fd.date+'T'+fd.t1,end:d2+'T'+fd.t2}}
 function xSum(b){return XK.reduce((a,k)=>a+(b.extras[k]||0)*xUnit(k,b.date),0)}
