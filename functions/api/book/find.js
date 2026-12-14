@@ -21,7 +21,7 @@ export async function onRequestPost({request, env}) {
   const cfgBoat = b => BOAT[b.boat] || b.boatName || 'Morgana';
   const list = mine.filter(b => !(b.status === 'pending' && b.source === 'الموقع' && !b.paid))   // abandoned web checkouts
     .sort((a, b) => (a.start < b.start ? 1 : -1))
-    .map(b => ({ref: b.id.slice(0, 6).toUpperCase(), date: b.date, start: b.start, end: b.end, boat: cfgBoat(b), status: b.status, total: b.total, paid: b.paid || 0,
-      past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`}));
+    .map(b => ({ref: b.id.slice(0, 6).toUpperCase(), date: b.date, start: b.start, end: b.end, boat: cfgBoat(b), status: b.status, total: b.total, paid: b.paid || 0, deposit: b.deposit || Math.ceil((b.total || 0) / 2),
+      past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`, pay: b.status === 'pending' && b.date >= today ? `/api/pay/kashier?id=${b.id}&tok=${b.tok}` : ''}));
   return json({ok: true, list});
 }

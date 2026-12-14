@@ -2,7 +2,6 @@
 // we keep a session cookie "cs" (HttpOnly). An account sees the bookings it made while signed in, plus bookings on mobile
 // numbers it proved with a booking number (same proof as the lookup form), so typing someone else's number shows nothing.
 import {json, rid, normPhone} from './_lib.js';
-import {listBookings} from './_bk.js';
 const DAY = 86400;
 // public OAuth client id (project MorganaYacht) — not a secret; the client secret is never used
 export const clientId = async env => env.GOOGLE_CLIENT_ID || '1012269225716-hg73egcf78ok5p8os2ki87d103a0mbpa.apps.googleusercontent.com';
@@ -51,11 +50,18 @@ export const cairoToday = () => new Date(Date.now() + 2 * 3600e3).toISOString().
 export async function bookingsFor(env, match) {
   const today = cairoToday();
   const from = new Date(Date.now() - 400 * 864e5).toISOString().slice(0, 10), to = new Date(Date.now() + 400 * 864e5).toISOString().slice(0, 10);
-  return (await listBookings(env, from, to)).filter(match)
+  // read the bookings in parallel (one by one was slow and made sign-in feel stuck)
+  const keys = [];
+  let cursor;
+  do { const r = await env.BOATS.list({prefix: 'bk:', cursor}); for (const k of r.keys) { const d = k.name.slice(3, 13); if (d >= from && d <= to) keys.push(k.name); } cursor = r.list_complete ? null : r.cursor; } while (cursor);
+  const all = [];
+  for (let i = 0; i < keys.length; i += 40) all.push(...(await Promise.all(keys.slice(i, i + 40).map(k => env.BOATS.get(k, 'json')))).filter(Boolean));
+  return all.filter(match)
     .filter(b => !(b.status === 'pending' && b.source === 'الموقع' && !b.paid && b.released))   // abandoned web checkouts
     .sort((a, b) => (a.start < b.start ? 1 : -1))
     .map(b => ({ref: b.id.slice(0, 6).toUpperCase(), date: b.date, start: b.start, end: b.end, boat: BOAT[b.boat] || b.boatName || 'Morgana',
-      status: b.status, total: b.total, paid: b.paid || 0, past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`}));
+      status: b.status, total: b.total, paid: b.paid || 0, deposit: b.deposit || Math.ceil((b.total || 0) / 2), past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`,
+      pay: b.status === 'pending' && b.date >= today ? `/api/pay/kashier?id=${b.id}&tok=${b.tok}` : ''}));
 }
 export const acctMatch = a => b => (b.acct && b.acct === a.sub) || (a.phones || []).some(p => b.phone === p || b.phone2 === p);
 export {json, normPhone};
