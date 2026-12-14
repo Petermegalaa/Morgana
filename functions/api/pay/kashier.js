@@ -1,7 +1,7 @@
 // GET /api/pay/kashier?id=..&tok=..&lang=ar|en → sends the customer to Kashier's checkout for the full amount still due.
 import {checkoutUrl, kashierReady} from '../../_kashier.js';
 import {holds, clash} from '../../_bk.js';
-import {session} from '../../_acct.js';
+import {session, addBk} from '../../_acct.js';
 import {staffUnlocked} from '../../_gate.js';
 export async function onRequestGet({request, env}) {
   const u = new URL(request.url), id = u.searchParams.get('id') || '', tok = u.searchParams.get('tok') || '';
@@ -24,7 +24,7 @@ export async function onRequestGet({request, env}) {
   const me = await session(request, env).catch(() => null);
   // payment link from staff: the customer signs in with Google first, so the booking stays in their account
   if (!me && !b.acct && !(await staffUnlocked(request, env))) return Response.redirect(`${u.origin}/${u.searchParams.get('lang') === 'en' ? 'en/' : ''}my?next=${encodeURIComponent(u.pathname + u.search)}`, 302);
-  if (me && !b.acct) b.acct = me.acct.sub;   // paid while signed in → it shows under My bookings
+  if (me && !b.acct) { b.acct = me.acct.sub; await addBk(env, me.acct, b.id); }   // paid while signed in → it shows under My bookings
   b.attempts = (b.attempts || 0) + 1;
   await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
   return Response.redirect(url, 302);

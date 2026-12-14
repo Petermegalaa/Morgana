@@ -1,5 +1,5 @@
 // GET /invoice/<id>/<tok> — customer-facing booking invoice (secret link, not indexed).
-import {session} from '../_acct.js';
+import {session, addBk} from '../_acct.js';
 import {staffUnlocked} from '../_gate.js';
 import {esc, fmt} from '../_lib.js';
 import {getCfg} from '../_bk.js';
@@ -37,7 +37,7 @@ export async function onRequestGet({params, env, request, waitUntil}) {
   // a signed-in customer opening their own invoice link adds the booking to their account (not staff browsing invoices)
   if (!b.acct && /(?:^|;\s*)cs=/.test(request.headers.get('cookie') || '') && !(await staffUnlocked(request, env))) {
     const me = await session(request, env).catch(() => null);
-    if (me) { b.acct = me.acct.sub; waitUntil(env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b))); }
+    if (me) { b.acct = me.acct.sub; waitUntil(env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b))); waitUntil(addBk(env, me.acct, id)); }
   }
   const cfg = await getCfg(env), E = T.en, A = T.ar;
   const pt = (cfg.partners || []).find(x => x.id === b.boat);   // partner boat: its own name and departure place

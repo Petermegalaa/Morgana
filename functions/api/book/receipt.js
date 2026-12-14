@@ -4,6 +4,7 @@ import {syncBookings} from '../../_sheet.js';
 import {json} from '../../_lib.js';
 import {readReceipt, checkReceipt, minPaid} from '../../_receipt.js';
 export async function onRequestPost({request, env, waitUntil}) {
+  if (env.RECEIPTS_OPEN !== '1') return json({error: 'closed'}, 410);   // InstaPay screenshots are off: card payments only
   const u = new URL(request.url), id = u.searchParams.get('id') || '', tok = u.searchParams.get('tok') || '';
   const date = await env.BOATS.get('bi:' + id);
   const raw = date && await env.BOATS.get(`bk:${date}:${id}`);
