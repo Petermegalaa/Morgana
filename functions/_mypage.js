@@ -7,13 +7,13 @@ const T = {
     refh: 'هتلاقيه في رسالة التأكيد على واتساب أو الفاتورة أو صفحة الدفع، 6 حروف وأرقام زي K7Q2MX.', go: 'اعرض حجوزاتي',
     none: 'مفيش حجوزات بالرقم ده ورقم الحجز ده. اتأكد منهم أو', wa: 'ابعتلنا على واتساب', limit: 'محاولات كتير النهارده، ابعتلنا على واتساب.', net: 'في مشكلة في الاتصال، جرب تاني.',
     inv: 'الفاتورة', st: {confirmed: 'مؤكد', pending: 'في انتظار الدفع', cancelled: 'ملغي'}, past: 'رحلة سابقة', paid: 'المدفوع', total: 'الإجمالي', cur: 'جنيه',
-    lost: 'مش فاكر رقم الحجز؟', gin: 'سجّل دخول بحساب جوجل', gtxt: 'سجّل مرة واحدة، وكل حجوزاتك الجاية هتلاقيها هنا على أي موبايل أو كمبيوتر.', orf: 'أو من غير تسجيل: دوّر برقم الموبايل ورقم الحجز', hi: 'أهلًا', out: 'خروج', myp: 'رقم موبايلك', mypH: 'بنستخدمه نملالك بيانات الحجز بسرعة.', save: 'حفظ', saved: 'اتحفظ ✓', found: 'اتحفظ ✓ — لقينا {n} حجز على الرقم ده. اكتب رقم أي حجز منهم تحت عشان يظهروا في حسابك.', yb: 'حجوزاتك', nob: 'لسه مفيش حجوزات على حسابك.', link: 'عندك حجز قديم مش ظاهر؟ ضيفه برقم الموبايل ورقم الحجز', linkb: 'ضيف حجوزاتي', gerr: 'تسجيل الدخول ما نجحش، جرب تاني.', lostm: 'عايز رقم حجزي، الموبايل اللي حجزت بيه: ', other: 'English', otherHref: '/en/my', book: '💳 احجز رحلة جديدة', bookHref: '/book'},
+    lost: 'مش فاكر رقم الحجز؟', gin: 'سجّل دخول بحساب جوجل', gtxt: 'سجّل مرة واحدة، وكل حجوزاتك الجاية هتلاقيها هنا على أي موبايل أو كمبيوتر.', orf: 'أو من غير تسجيل: دوّر برقم الموبايل ورقم الحجز', hi: 'أهلًا', out: 'خروج', myp: 'رقم موبايلك', mypH: 'بنستخدمه نملالك بيانات الحجز بسرعة.', save: 'حفظ', saved: 'اتحفظ ✓', pnext: '🔐 سجّل دخول بحساب جوجل الأول عشان تكمّل الدفع، وتقدر تتابع حجزك وفاتورتك بعد كده في أي وقت.', found: 'اتحفظ ✓ — لقينا {n} حجز على الرقم ده. اكتب رقم أي حجز منهم تحت عشان يظهروا في حسابك.', yb: 'حجوزاتك', nob: 'لسه مفيش حجوزات على حسابك.', link: 'عندك حجز قديم مش ظاهر؟ ضيفه برقم الموبايل ورقم الحجز', linkb: 'ضيف حجوزاتي', gerr: 'تسجيل الدخول ما نجحش، جرب تاني.', lostm: 'عايز رقم حجزي، الموبايل اللي حجزت بيه: ', other: 'English', otherHref: '/en/my', book: '💳 احجز رحلة جديدة', bookHref: '/book'},
   en: {title: 'My bookings | Morgana Yacht', h1: 'My bookings', lead: 'See your booking and invoice any time.',
     dev: 'Saved on this device', find: 'Find your bookings', phone: 'Mobile number used for the booking', ref: 'Booking number',
     refh: 'It is on the WhatsApp confirmation, the invoice and the payment page — 6 letters and digits like K7Q2MX.', go: 'Show my bookings',
     none: 'No bookings match this number and booking number. Please check them or', wa: 'message us on WhatsApp', limit: 'Too many attempts today, please message us on WhatsApp.', net: 'Connection problem, please try again.',
     inv: 'Invoice', st: {confirmed: 'Confirmed', pending: 'Awaiting payment', cancelled: 'Cancelled'}, past: 'Past trip', paid: 'Paid', total: 'Total', cur: 'EGP',
-    lost: 'Forgot your booking number?', gin: 'Sign in with Google', gtxt: 'Sign in once and all your future bookings will be here, on any phone or computer.', orf: 'Or without signing in: find them with your mobile and booking number', hi: 'Hi', out: 'Sign out', myp: 'Your mobile number', mypH: 'We use it to fill in your booking details faster.', save: 'Save', saved: 'Saved ✓', found: 'Saved ✓ — we found {n} booking(s) on this number. Enter any one booking number below to add them to your account.', yb: 'Your bookings', nob: 'No bookings on your account yet.', link: 'Have an older booking that is not shown? Add it with your mobile and booking number', linkb: 'Add my bookings', gerr: 'Sign-in failed, please try again.', lostm: 'I need my booking number, my mobile is: ', other: 'عربي', otherHref: '/my', book: '💳 Book a new trip', bookHref: '/en/book'},
+    lost: 'Forgot your booking number?', gin: 'Sign in with Google', gtxt: 'Sign in once and all your future bookings will be here, on any phone or computer.', orf: 'Or without signing in: find them with your mobile and booking number', hi: 'Hi', out: 'Sign out', myp: 'Your mobile number', mypH: 'We use it to fill in your booking details faster.', save: 'Save', saved: 'Saved ✓', pnext: '🔐 Sign in with Google first to continue to payment; you can then track your booking and invoice any time.', found: 'Saved ✓ — we found {n} booking(s) on this number. Enter any one booking number below to add them to your account.', yb: 'Your bookings', nob: 'No bookings on your account yet.', link: 'Have an older booking that is not shown? Add it with your mobile and booking number', linkb: 'Add my bookings', gerr: 'Sign-in failed, please try again.', lostm: 'I need my booking number, my mobile is: ', other: 'عربي', otherHref: '/my', book: '💳 Book a new trip', bookHref: '/en/book'},
 };
 export async function myPage(request, env, L) {
   const t = T[L];
@@ -21,7 +21,7 @@ export async function myPage(request, env, L) {
   const main = `<main id="top"><section class="blk g my"><div class="in" style="padding-top:110px;max-width:760px">
 <p class="mini"><a href="${t.otherHref}" lang="${L === 'en' ? 'ar' : 'en'}">${t.other}</a></p>
 <h1>${t.h1}</h1><p class="lead">${t.lead}</p>
-<div class="card2 acc" id="gout" hidden><h2>${t.gin}</h2><p class="hint">${t.gtxt}</p><div id="gbtn"></div><p class="err" id="gerr"></p></div>
+<p class="pnext" id="pnext" hidden>${t.pnext}</p><div class="card2 acc" id="gout" hidden><h2>${t.gin}</h2><p class="hint">${t.gtxt}</p><div id="gbtn"></div><p class="err" id="gerr"></p></div>
 <div id="gin" hidden><div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div><button type="button" id="gx" class="lnk">${t.out}</button></div>
 <div class="card2"><label>${t.myp}<input id="gph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></label><p class="hint">${t.mypH}</p><button type="button" class="btn coral" id="gphs">${t.save}</button> <span id="gphm" class="av ok"></span></div>
 <h2>${t.yb}</h2><div id="gl" class="lst"></div><p class="hint" id="gnob" hidden>${t.nob}</p></div>
@@ -36,7 +36,7 @@ export async function myPage(request, env, L) {
 </div></section></main>
 <style>
 .who{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:12px 16px;margin-top:16px}.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}.who img:not([src]){display:none}.who div{flex:1;min-width:0}.who small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
-.lnk{font:inherit;background:none;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);border-radius:999px;padding:7px 14px;color:var(--ink);cursor:pointer}#gbtn{min-height:44px;margin:6px 0}
+.pnext{background:#fdecea;border-inline-start:4px solid #d32f2f;border-radius:12px;padding:12px 14px;font-weight:600;margin-top:14px}.lnk{font:inherit;background:none;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);border-radius:999px;padding:7px 14px;color:var(--ink);cursor:pointer}#gbtn{min-height:44px;margin:6px 0}
 .my h2{font-size:1.25rem;margin:22px 0 10px}.my label{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:600}
 .my input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink)}
 .my .card2{background:var(--shell);border-radius:20px;padding:6px 20px 16px;margin-top:18px}.my .hint{font-size:.9rem;color:var(--mute);margin:4px 0 10px}
@@ -66,8 +66,8 @@ $('ff').onsubmit=async function(e){e.preventDefault();var m=$('fmsg');m.textCont
   else if(j.error==='limit')m.textContent=T.limit;
   else{m.textContent=T.none+' ';var a=document.createElement('a');a.href='https://wa.me/'+WA;a.target='_blank';a.textContent=T.wa;m.appendChild(a)}
  }catch(e){m.textContent=T.net}$('fgo').disabled=false};
-var ME=null;
-function show(j){ME=j.user;$('gout').hidden=true;$('gin').hidden=false;$('devb').hidden=true;$('gname').textContent=T_hi+' '+(ME.name||'');$('gmail').textContent=ME.email||'';if(ME.pic)$('gpic').src=ME.pic;$('gph').value=ME.phone||'';
+var ME=null,NX=(new URLSearchParams(location.search).get('next')||'');if(NX.indexOf('/api/pay/kashier?')!==0)NX='';if(NX){$('pnext').hidden=false;$('fcard').hidden=true}
+function show(j){ME=j.user;if(NX){location.replace(NX);return}$('gout').hidden=true;$('gin').hidden=false;$('devb').hidden=true;$('gname').textContent=T_hi+' '+(ME.name||'');$('gmail').textContent=ME.email||'';if(ME.pic)$('gpic').src=ME.pic;$('gph').value=ME.phone||'';
  $('gl').innerHTML='';(j.bookings||[]).forEach(function(x){$('gl').appendChild(card(x))});$('gnob').hidden=!!(j.bookings||[]).length;$('fh').textContent=T.link;$('fgo').textContent=T.linkb;$('res').innerHTML='';
  try{localStorage.setItem('mbname',ME.name||'');if(ME.phone)localStorage.setItem('mbphone',ME.phone)}catch(e){}}
 var T_hi=${JSON.stringify(t.hi)};

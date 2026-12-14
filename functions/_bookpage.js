@@ -19,8 +19,8 @@ const T = {
     go: 'كمّل للدفع', free: 'اليوم ده متاح ✓', busy: 'اليوم ده محجوز، اختار يوم تاني', pick: 'اختار يوم عشان نشوف المتاح',
     pay: 'ادفع العربون', payTxt: 'حجزك اتسجل برقم', payHow: 'ادفع العربون (نص المبلغ) بالكارت أو المحفظة من الزرار ده، والباقي يوم الرحلة. أول ما الدفع يتم، حجزك بيتأكد على طول والفاتورة بتتحدّث.',
     ipn: 'ادفع بانستاباي', card: '💳 ادفع بالكارت أو المحفظة', or: 'أو حوّل بانستاباي وارفع صورة التحويل:', up: 'ارفع صورة التحويل', upd: 'استلمنا صورة التحويل ✓ هنراجعها ونأكدلك الحجز على واتساب قريب.', okc: '✅ تم تأكيد حجزك! وصلنا {x} جنيه، والفاتورة اتحدّثت.', rej: '❌ صورة التحويل دي مش مقبولة:', why: {unread: 'مقدرناش نقرا الصورة. ارفع سكرين شوت واضح لصفحة نجاح التحويل من انستاباي.', status: 'التحويل في الصورة مش ناجح، لازم يكون مكتوب Transaction Successful.', payee: 'التحويل مش لحساب Morgana على انستاباي.', date: 'التحويل ده اتعمل قبل وقت الحجز. ارفع صورة تحويل جديد اتعمل بعد ما حجزت.', used: 'صورة التحويل دي اتستخدمت قبل كده.', tail: 'لو متأكد إن التحويل صح، ابعتلنا على واتساب.'}, short: 'المبلغ اللي حولته غير كافي، يجب تحويل نصف قيمة الحجز. حوّل الباقي {n} جنيه وارفع صورة التحويل التانية من نفس الزرار.', wa: 'ابعتلنا على واتساب', inv: 'شوف فاتورة الحجز',
-    hold: 'اليوم محجوزلك وانت بتدفع بس؛ لو خرجت من غير ما تدفع الحجز بيتلغي.', chg: '✏️ غيّر اليوم أو الحجز',
-    errs: {date: 'اختار يوم بعد النهارده', name: 'اكتب اسمك', phone: 'رقم الموبايل مش صح', guests: 'عدد الأفراد أكتر من اللي اليخت ياخده', trip: 'الرحلة دي مش متاحة في اليوم ده', taken: 'اليوم ده اتحجز، اختار يوم تاني', limit: 'جربت كتير النهارده، كلمنا على واتساب', slow: 'استنى ثواني وجرب تاني', net: 'حصلت مشكلة، جرب تاني'},
+    lg: '🔐 سجّل دخول بحساب جوجل عشان تتابع حجزك وتشوف حالته وفاتورته في أي وقت.', lgok: 'مسجّل باسم', lgx: 'مش عندك حساب جوجل؟ احجز على واتساب', lgneed: 'سجّل دخول بجوجل الأول عشان تقدر تتابع حجزك.', hold: 'اليوم محجوزلك وانت بتدفع بس؛ لو خرجت من غير ما تدفع الحجز بيتلغي.', chg: '✏️ غيّر اليوم أو الحجز',
+    errs: {login: 'سجّل دخول بجوجل الأول عشان تقدر تتابع حجزك.', date: 'اختار يوم بعد النهارده', name: 'اكتب اسمك', phone: 'رقم الموبايل مش صح', guests: 'عدد الأفراد أكتر من اللي اليخت ياخده', trip: 'الرحلة دي مش متاحة في اليوم ده', taken: 'اليوم ده اتحجز، اختار يوم تاني', limit: 'جربت كتير النهارده، كلمنا على واتساب', slow: 'استنى ثواني وجرب تاني', net: 'حصلت مشكلة، جرب تاني'},
     pol: 'بالدفع أنت موافق على <a href="/refund-policy" target="_blank" rel="noopener">سياسة الإلغاء والاسترجاع</a>: استرجاع كامل خلال ساعتين من الحجز، و50% من العربون لو الإلغاء قبل الرحلة بـ 72 ساعة.',
     note2: 'الإجازات الرسمية بتتحسب بسعر الجمعة. الأسعار بالجنيه المصري، ولايف جاكيت مجانًا.',
     other: 'English', otherHref: '/en/book',
@@ -38,8 +38,8 @@ const T = {
     go: 'Continue to payment', free: 'This day is available ✓', busy: 'This day is booked, please pick another', pick: 'Pick a day to check availability',
     pay: 'Pay the deposit', payTxt: 'Your booking request no.', payHow: 'Pay the deposit (half the total) by card or wallet with the button below; the rest is paid on the day. Your booking is confirmed the moment the payment goes through, and your invoice is updated.',
     ipn: 'Pay with InstaPay', card: '💳 Pay by card or wallet', or: 'Or transfer with InstaPay and upload the screenshot:', up: 'Upload transfer screenshot', upd: 'Got your transfer screenshot ✓ We will check it and confirm on WhatsApp shortly.', okc: '✅ Your booking is confirmed! We received EGP {x} and your invoice is updated.', rej: '❌ This transfer screenshot was not accepted:', why: {unread: 'We could not read it. Upload a clear screenshot of the InstaPay success page.', status: 'The transfer is not successful; it must say Transaction Successful.', payee: 'The transfer is not to Morgana\'s InstaPay account.', date: 'This transfer was made before your booking. Upload a transfer made after you booked.', used: 'This transfer screenshot was already used.', tail: 'If you are sure the transfer is correct, message us on WhatsApp.'}, short: 'The amount you transferred is not enough; the deposit is half of the booking value. Please transfer the remaining EGP {n} and upload the second screenshot with the same button.', wa: 'Message us on WhatsApp', inv: 'View booking invoice',
-    hold: 'The day is held only while you pay; if you leave without paying, the booking is cancelled.', chg: '✏️ Change day or booking',
-    errs: {date: 'Pick a date after today', name: 'Please enter your name', phone: 'Mobile number is not valid', guests: 'Too many guests for this yacht', trip: 'This trip is not available on that day', taken: 'That day was just booked, pick another', limit: 'Too many attempts today, please WhatsApp us', slow: 'Wait a few seconds and try again', net: 'Something went wrong, try again'},
+    lg: '🔐 Sign in with Google to track your booking, its status and invoice any time.', lgok: 'Signed in as', lgx: 'No Google account? Book on WhatsApp', lgneed: 'Please sign in with Google first so you can track your booking.', hold: 'The day is held only while you pay; if you leave without paying, the booking is cancelled.', chg: '✏️ Change day or booking',
+    errs: {login: 'Please sign in with Google first so you can track your booking.', date: 'Pick a date after today', name: 'Please enter your name', phone: 'Mobile number is not valid', guests: 'Too many guests for this yacht', trip: 'This trip is not available on that day', taken: 'That day was just booked, pick another', limit: 'Too many attempts today, please WhatsApp us', slow: 'Wait a few seconds and try again', net: 'Something went wrong, try again'},
     note2: 'Public holidays are priced as Friday. Prices in Egyptian pounds; life jackets are free.',
     other: 'عربي', otherHref: '/book',
   },
@@ -69,6 +69,7 @@ export async function bookPage(request, env, L) {
 <p class="mini">${t.mdrinks}</p>
 </fieldset>
 <fieldset><legend>${t.s3}</legend>
+<div class="lgb" id="lgb"><div id="lgout"><p>${t.lg}</p><div id="gbtn"></div><p class="mini"><a href="https://wa.me/${WA}" target="_blank" rel="noopener">${t.lgx}</a></p></div><p id="lgin" hidden>✓ ${t.lgok} <b id="lgname"></b> <small id="lgmail"></small></p></div>
 <div class="r2"><label>${t.name}<input name="name" required autocomplete="name"></label><label>${t.phone}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></label></div>
 <div class="r2"><label>${t.phone2}<input name="phone2" inputmode="tel" dir="ltr"></label><label>${t.note}<input name="note"></label></div>
 <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
@@ -104,11 +105,11 @@ ${kashierReady(env) ? `<p><a class="btn coral" id="pcard" rel="nofollow">${t.car
 .sum .tot,.sum .dep,.sum .rest{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--mute) 25%,transparent)}
 .sum .tot b{font-size:1.3rem}.sum .dep b{font-size:1.5rem;color:var(--coral)}.sum .btn{width:100%;margin-top:12px;justify-content:center}
 .sum .btn[disabled]{opacity:.5;pointer-events:none}.err{color:var(--coral);font-weight:700}.bk .hp{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;border:0!important;overflow:hidden;clip-path:inset(50%);opacity:0;pointer-events:none}
-.bk [hidden]{display:none!important}.payb{margin-top:24px;background:var(--shell);border-radius:20px;padding:22px}
+.bk [hidden]{display:none!important}.lgb{background:color-mix(in srgb,var(--sea,#2a7f86) 10%,transparent);border-radius:14px;padding:12px 14px;margin:0 0 12px}.lgb p{margin:0 0 8px}#lgin{margin:0;color:#1f8a5b;font-weight:600}#lgin small{color:var(--mute);font-weight:400}#gbtn{min-height:44px}.payb{margin-top:24px;background:var(--shell);border-radius:20px;padding:22px}
 @media(max-width:860px){.boats{grid-template-columns:1fr}.bk-grid{grid-template-columns:1fr}.sum{position:static}.r2{grid-template-columns:1fr}}
 </style>
 <script>(function(){
-var L=${JSON.stringify(L)},T=${JSON.stringify({errs: t.errs, free: t.free, busy: t.busy, pick: t.pick, cur: t.cur, upd: t.upd, okc: t.okc, short: t.short, rej: t.rej, why: t.why, gmax: t.gmax, mfx: t.mfx, from: t.from, to: t.to, nextd: t.nextd, alt: t.alt, altd: t.altd, alt0: t.alt0, anight: t.anight, anote: t.anote, asun: t.asun, aday: t.aday, ashort: t.ashort, ashortm: t.ashortm})},LAB=${JSON.stringify(labels)},WA=${JSON.stringify(WA)};
+var L=${JSON.stringify(L)},T=${JSON.stringify({lgneed: t.lgneed, errs: t.errs, free: t.free, busy: t.busy, pick: t.pick, cur: t.cur, upd: t.upd, okc: t.okc, short: t.short, rej: t.rej, why: t.why, gmax: t.gmax, mfx: t.mfx, from: t.from, to: t.to, nextd: t.nextd, alt: t.alt, altd: t.altd, alt0: t.alt0, anight: t.anight, anote: t.anote, asun: t.asun, aday: t.aday, ashort: t.ashort, ashortm: t.ashortm})},LAB=${JSON.stringify(labels)},WA=${JSON.stringify(WA)};
 var __name=function(f){return f},__name2=__name;   // bundler keep-names helper used inside quote()
 var quote=${quote.toString()};
 var f=document.getElementById('bf'),q={rods:0,bait:0,snorkel:0,meal_sea:0,meal_fish:0},busy=[],busyKey='',t0=Date.now(),taken=false,HOL=[];
@@ -155,8 +156,13 @@ var AV={date:1,h24:1,boat:1,trip:1};
 f.addEventListener('change',function(e){if(AV[e.target.name])avail();else calc()});
 f.addEventListener('input',function(e){if(e.target.name==='date')avail();else if(!AV[e.target.name])calc()});
 document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){var k=b.dataset.q,max=k==='rods'?10:k==='bait'?20:CAP;q[k]=Math.max(0,Math.min(max,q[k]+Number(b.dataset.d)));$('q_'+k).textContent=q[k];calc()}});
-var BK=null;
+var BK=null,ME=null;
+function me(u){ME=u;$('lgout').hidden=true;$('lgin').hidden=false;$('lgname').textContent=u.name||'';$('lgmail').textContent=u.email||'';if(!f.name.value)f.name.value=u.name||'';if(!f.phone.value&&u.phone)f.phone.value=u.phone;try{localStorage.setItem('mbname',u.name||'');if(u.phone)localStorage.setItem('mbphone',u.phone)}catch(e){}}
+fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user){me(j.user);return}if(!j.clientId)return;
+ var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=function(){google.accounts.id.initialize({client_id:j.clientId,ux_mode:'popup',callback:async function(c){try{var k=await (await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'google',credential:c.credential})})).json();if(k.user){me(k.user);$('err').textContent=''}}catch(e){}}});
+ google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:L==='en'?'en':'ar',width:Math.min(320,$('gbtn').clientWidth||300)})};document.head.appendChild(sc)}).catch(function(){});
 $('go').onclick=async function(){$('err').textContent='';var s=state();
+ if(!ME){$('err').textContent=T.lgneed;$('lgb').scrollIntoView({behavior:'smooth',block:'center'});return}
  if(!s.date){$('err').textContent=T.errs.date;return}if(!f.name.value.trim()){$('err').textContent=T.errs.name;f.name.focus();return}
  if(!/^(\\+?20|0)?1[0125]\\d{8}$/.test(f.phone.value.replace(/[\\s-]/g,''))&&f.phone.value.replace(/\\D/g,'').length<9){$('err').textContent=T.errs.phone;f.phone.focus();return}
  this.disabled=true;var body=Object.assign({},s,{name:f.name.value,phone:f.phone.value,phone2:f.phone2.value,note:f.note.value,website:f.website.value,t:t0,lang:L});
