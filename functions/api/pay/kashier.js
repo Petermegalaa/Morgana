@@ -1,6 +1,7 @@
 // GET /api/pay/kashier?id=..&tok=..&lang=ar|en → sends the customer to Kashier's checkout for the full amount still due.
 import {checkoutUrl, kashierReady} from '../../_kashier.js';
 import {holds, clash} from '../../_bk.js';
+import {session} from '../../_acct.js';
 export async function onRequestGet({request, env}) {
   const u = new URL(request.url), id = u.searchParams.get('id') || '', tok = u.searchParams.get('tok') || '';
   if (!kashierReady(env)) return new Response('Card payment is not set up yet', {status: 503});
@@ -19,6 +20,8 @@ export async function onRequestGet({request, env}) {
   }
   const amount = Math.max(1, (b.deposit || b.total) - (b.paid || 0));   // online / payment-link bookings: deposit = full total
   const {url} = await checkoutUrl(env, b, u.origin, amount, u.searchParams.get('lang'));
+  const me = await session(request, env).catch(() => null);
+  if (me && !b.acct) b.acct = me.acct.sub;   // paid while signed in → it shows under My bookings
   b.attempts = (b.attempts || 0) + 1;
   await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
   return Response.redirect(url, 302);

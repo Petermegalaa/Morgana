@@ -1,4 +1,6 @@
 // GET /invoice/<id>/<tok> — customer-facing booking invoice (secret link, not indexed).
+import {session} from '../_acct.js';
+import {staffUnlocked} from '../_gate.js';
 import {esc, fmt} from '../_lib.js';
 import {getCfg} from '../_bk.js';
 import {EXTRAS, extraUnit, ITEM_LABEL} from '../_price.js';
@@ -26,12 +28,17 @@ function hour(t, L) {
   return h12 + mm + ' ' + (h < 12 ? 'الصبح' : h < 16 ? 'الظهر' : h < 18 ? 'العصر' : h < 20 ? 'المغرب' : 'بالليل');
 }
 
-export async function onRequestGet({params, env}) {
+export async function onRequestGet({params, env, request, waitUntil}) {
   const [id, tok] = params.path || [];
   const date = id && await env.BOATS.get('bi:' + id);
   const raw = date && await env.BOATS.get(`bk:${date}:${id}`);
   const b = raw && JSON.parse(raw);
   if (!b || !b.tok || b.tok !== tok) return new Response('Not found', {status: 404, headers: {'x-robots-tag': 'noindex'}});
+  // a signed-in customer opening their own invoice link adds the booking to their account (not staff browsing invoices)
+  if (!b.acct && /(?:^|;\s*)cs=/.test(request.headers.get('cookie') || '') && !(await staffUnlocked(request, env))) {
+    const me = await session(request, env).catch(() => null);
+    if (me) { b.acct = me.acct.sub; waitUntil(env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b))); }
+  }
   const cfg = await getCfg(env), E = T.en, A = T.ar;
   const pt = (cfg.partners || []).find(x => x.id === b.boat);   // partner boat: its own name and departure place
   const boat = cfg.boats.find(x => x.id === b.boat) || (pt ? {name: pt.name, marina: pt.marina ? '_p' : 'portrait'} : {name: b.boatName || b.boat, marina: 'portrait'});
