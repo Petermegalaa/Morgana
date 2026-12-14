@@ -31,7 +31,7 @@ export function quote(o) {
   var cap = b.max || b.cap, g = parseInt(o.guests) || 0;
   if (b.extra && g > b.cap) base += (Math.min(g, cap) - b.cap) * b.extra;   // Morgana takes 11–12 at +500 each, shown as one trip price
   var items = [{k: o.boat + '_' + trip, qty: 1, unit: base, amount: base}];
-  var h24 = trip !== 'sunset' && opts.h24 && !!o.h24;   // day 6 AM → 6 AM, or evening 5 PM → 5 PM
+  var h24 = trip === 'day' && opts.h24 && !!o.h24;   // day 6 AM → 6 AM; the evening trip is always 5 PM → 6 AM
   if (b.addons && trip !== 'sunset' && o.fishing) items.push({k: 'fishing', qty: 1, unit: add.fishing, amount: add.fishing});
   if (h24) items.push({k: 'h24', qty: 1, unit: add.h24, amount: add.h24});
   var dayAdd = trip !== 'sunset';              // rods, bait, snorkel & meals on day and evening trips
@@ -46,7 +46,7 @@ export function quote(o) {
   var total = items.reduce(function (s, i) { return s + i.amount; }, 0);
   var start = o.date + 'T' + (trip === 'sunset' ? '16:00' : trip === 'night' ? ns : S.hours[0]);
   var ready = trip === 'night' ? o.date + 'T16:00' : null;
-  var end = trip === 'night' ? next(o.date) + (h24 ? 'T17:00' : 'T06:00') : h24 ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
+  var end = trip === 'night' ? next(o.date) + 'T06:00' : h24 ? next(o.date) + 'T06:00' : o.date + 'T' + (trip === 'sunset' ? '18:00' : S.hours[1]);
   return {ok: true, season: season, opts: opts, add: add, items: items, total: total, deposit: Math.ceil(total / 2), cap: cap, start: start, end: end, ready: ready, h24: h24, fishing: !!(b.addons && trip !== 'sunset' && o.fishing)};
 }
 // Unit price of a per-piece extra on a given date (used by the staff board and invoices).
