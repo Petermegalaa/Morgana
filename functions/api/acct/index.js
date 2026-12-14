@@ -26,7 +26,9 @@ export async function onRequestPost({request, env}) {
   const a = s.acct;
   if (body.action === 'phone') {
     const p = normPhone(body.phone); if (!p) return json({error: 'phone'}, 400);
-    a.phone = '0' + p.slice(2); await saveAcct(env, a); return json({user: pub(a)});
+    a.phone = '0' + p.slice(2); await saveAcct(env, a);
+    const other = (a.phones || []).includes(p) ? 0 : (await bookingsFor(env, b => (b.phone === p || b.phone2 === p) && b.acct !== a.sub)).length;   // count only; details need a booking number
+    return json({user: pub(a), other});
   }
   if (body.action === 'link') {
     const p = normPhone(body.phone), ref = String(body.ref || '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
