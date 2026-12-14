@@ -103,7 +103,6 @@ ${lab('notes').replace('<p class="lab"', '<p class="lab" style="margin-top:28px"
 <div class="tools"><button onclick="print()">Save PDF · حفظ PDF</button><button id="shot">Save image / share · حفظ كصورة</button><a class="mybk" href="/my">📋 حجوزاتي · My bookings</a></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" defer></script>
 <script>
-try{var M=JSON.parse(localStorage.getItem('mybk')||'[]').filter(function(x){return x.url!==location.pathname});M.unshift({ref:'${ref}',date:'${b.date}',boat:${JSON.stringify(boat.name)},url:location.pathname});localStorage.setItem('mybk',JSON.stringify(M.slice(0,20)))}catch(e){}
 document.getElementById('shot').onclick=async function(){var c=await html2canvas(document.getElementById('inv'),{scale:2,backgroundColor:'#fff'});c.toBlob(async function(bl){var f=new File([bl],'Morgana-${ref}.png',{type:'image/png'});
  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:'Morgana'});return}}catch(e){}
  var a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download=f.name;a.click()},'image/png')};
