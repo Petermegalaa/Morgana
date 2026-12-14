@@ -20,11 +20,9 @@ export async function onRequest({request, env, next}) {
 
 function bookLinks(res, en) {
   const href = en ? '/en/book' : '/book', label = en ? '💳 Book &amp; pay online' : '💳 احجز وادفع أونلاين', short = en ? '💳 Book online' : '💳 احجز أونلاين';
-  let hero = false;
   return new HTMLRewriter()
     .on('head', {element(e) { e.append('<style>.nav .in>ul li.bkli a{color:#d9553b;font-weight:700}.nav .in>ul li.bkli a{white-space:nowrap}@media(max-width:1499px){.nav .in>ul li.bkli{display:none}}#mnav li.bkli a{color:#d9553b;font-weight:700}.ctas .btn.bkbtn{display:inline-flex;align-items:center;gap:6px}</style>', {html: true}); }})
     .on('nav#nav .in > ul > li:nth-child(2)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${short}</a></li>`, {html: true}); }})
     .on('#mnav ul > li:nth-child(3)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${label}</a></li><li class="myli"><a href="${en ? '/en/my' : '/my'}">${en ? '📋 My bookings' : '📋 حجوزاتي'}</a></li>`, {html: true}); }})
-    .on('.ctas', {element(e) { if (hero) return; hero = true; e.prepend(`<a class="btn coral bkbtn" href="${href}">${label}</a>`, {html: true}); }})
     .transform(res);
 }
