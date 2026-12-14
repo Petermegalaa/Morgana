@@ -4,7 +4,8 @@
 import {json, rid, normPhone} from './_lib.js';
 import {listBookings} from './_bk.js';
 const DAY = 86400;
-export const clientId = async env => env.GOOGLE_CLIENT_ID || await env.BOATS.get('gclient') || '';
+// public OAuth client id (project MorganaYacht) — not a secret; the client secret is never used
+export const clientId = async env => env.GOOGLE_CLIENT_ID || '1012269225716-hg73egcf78ok5p8os2ki87d103a0mbpa.apps.googleusercontent.com';
 const b64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(s.length / 4) * 4, '=')), c => c.charCodeAt(0));
 
 async function certs(env) {
