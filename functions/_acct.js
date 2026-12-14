@@ -28,13 +28,15 @@ export async function verifyGoogle(env, token) {
   return {sub: 'g' + body.sub, email: body.email || '', name: body.name || '', pic: body.picture || ''};
 }
 const cookie = (v, age) => `cs=${v}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${age}`;
+// readable companion cookie with just the first name, so every page's menu can show "signed in" without a server lookup
+const nameCookie = (n, age) => `cu=${encodeURIComponent(String(n || '✓').split(' ')[0].slice(0, 24))}; Path=/; Secure; SameSite=Lax; Max-Age=${age}`;
 export async function startSession(env, u) {
   const prev = await env.BOATS.get('acct:' + u.sub, 'json') || {phones: [], created: Date.now()};
   const acct = {...prev, sub: u.sub, email: u.email, name: u.name, pic: u.pic, last: Date.now()};
   await env.BOATS.put('acct:' + u.sub, JSON.stringify(acct));
   const tok = rid(24);
   await env.BOATS.put('cs:' + tok, u.sub, {expirationTtl: 90 * DAY});
-  return {acct, setCookie: cookie(tok, 90 * DAY)};
+  return {acct, setCookie: [cookie(tok, 90 * DAY), nameCookie(u.name, 90 * DAY)]};
 }
 export async function session(request, env) {
   const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)cs=([a-z0-9]{24})/);
@@ -42,7 +44,7 @@ export async function session(request, env) {
   const acct = sub && await env.BOATS.get('acct:' + sub, 'json');
   return acct ? {acct, tok: m[1]} : null;
 }
-export async function endSession(env, s) { if (s) await env.BOATS.delete('cs:' + s.tok); return cookie('x', 0); }
+export async function endSession(env, s) { if (s) await env.BOATS.delete('cs:' + s.tok); return [cookie('x', 0), nameCookie('', 0)]; }
 export const saveAcct = (env, a) => env.BOATS.put('acct:' + a.sub, JSON.stringify(a));
 
 const BOAT = {morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette'};

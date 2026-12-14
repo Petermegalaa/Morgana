@@ -6,7 +6,7 @@
 import {json, normPhone, clientId, verifyGoogle, startSession, session, endSession, saveAcct, bookingsFor, acctMatch} from '../../_acct.js';
 import {sha256} from '../../_lib.js';
 const pub = a => ({name: a.name, email: a.email, pic: a.pic, phone: a.phone || '', phones: (a.phones || []).map(p => '0' + p.slice(2))});
-const withCookie = (r, c) => { r.headers.append('set-cookie', c); return r; };
+const withCookie = (r, c) => { [].concat(c).forEach(x => r.headers.append('set-cookie', x)); return r; };
 export async function onRequestGet({request, env}) {
   const s = await session(request, env), cid = await clientId(env);
   if (!s) return json({user: null, clientId: cid});
