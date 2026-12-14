@@ -1,3 +1,4 @@
+import {addBk} from '../../_acct.js';
 import {json, rid, normPhone} from '../../_lib.js';
 import {who, deny, listBookings, clash, getCfg, partnerOf, bumpUnpaid} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
@@ -62,6 +63,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));
   await env.BOATS.put('bi:' + b.id, b.date);
   waitUntil(syncBookings(env, [b]));
+  waitUntil((async () => { const sub = b.phone && await env.BOATS.get('pa:' + b.phone); const a = sub && await env.BOATS.get('acct:' + sub, 'json'); if (a) await addBk(env, a, b.id); })());   // customer's account (linked mobile) sees it
   if (b.status !== 'cancelled') waitUntil(notifyStaff(env, bookingNote(b, 'new', me.name), me.name));   // staff app: new booking
   return json({ok: true, booking: b});
 }

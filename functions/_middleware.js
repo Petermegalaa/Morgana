@@ -12,6 +12,7 @@ export async function onRequest({request, env, next}) {
   const url = new URL(request.url), p = decodeURIComponent(url.pathname);
   const html = (res.headers.get('content-type') || '').includes('text/html');
   if (html && request.method === 'GET' && !/^\/(staff|captain|invoice)/.test(p) && (bookingOpen(env) || await staffUnlocked(request, env))) res = bookLinks(res, p.startsWith('/en'));
+  res = secure(res, html);
   if (!url.hostname.endsWith('.pages.dev')) return res;
   const r = new Response(res.body, res);
   r.headers.set('X-Robots-Tag', 'noindex');
@@ -27,4 +28,15 @@ function bookLinks(res, en) {
     .on('body', {element(e) { e.append(`<script>(function(){var m=document.cookie.match(/(?:^|; )cu=([^;]*)/),a=document.getElementById('accl'),o=document.getElementById('acout');if(!a||!m)return;var n=decodeURIComponent(m[1]);a.textContent='👤 '+${JSON.stringify(en ? 'My account' : 'حسابي')}+(n&&n!=='✓'?' ('+n+')':'');o.hidden=false;document.getElementById('acoutl').onclick=function(ev){ev.preventDefault();fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:'{"action":"logout"}'}).then(function(){try{google.accounts.id.disableAutoSelect()}catch(x){}location.href=${JSON.stringify(en ? '/en' : '/')}})}})()</script>`, {html: true}); }})
     .on('#mnav ul > li:nth-child(3)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${label}</a></li><li class="myli"><a href="${en ? '/en/my' : '/my'}">${en ? '📋 My bookings' : '📋 حجوزاتي'}</a></li>`, {html: true}); }})
     .transform(res);
+}
+
+// security headers on every response (static files and functions alike)
+function secure(res, html) {
+  const r = new Response(res.body, res), h = r.headers;
+  h.set('Strict-Transport-Security', 'max-age=31536000');
+  h.set('X-Content-Type-Options', 'nosniff');
+  h.set('Referrer-Policy', 'strict-origin-when-cross-origin');   // staff/captain keys in links never leak to other sites
+  h.set('Permissions-Policy', 'geolocation=(), microphone=(), payment=()');
+  if (html) h.set('X-Frame-Options', 'SAMEORIGIN');               // no clickjacking of staff / booking / account pages
+  return r;
 }

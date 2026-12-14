@@ -61,9 +61,22 @@ export async function bookingsFor(env, match) {
   return all.filter(match)
     .filter(b => !(b.status === 'pending' && b.source === 'الموقع' && !b.paid && b.released))   // abandoned web checkouts
     .sort((a, b) => (a.start < b.start ? 1 : -1))
-    .map(b => ({ref: b.id.slice(0, 6).toUpperCase(), date: b.date, start: b.start, end: b.end, boat: BOAT[b.boat] || b.boatName || 'Morgana',
-      status: b.status, total: b.total, paid: b.paid || 0, deposit: b.deposit || Math.ceil((b.total || 0) / 2), past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`,
-      pay: b.status === 'pending' && b.date >= today ? `/api/pay/kashier?id=${b.id}&tok=${b.tok}` : ''}));
+    .map(b => shape(b, today));
 }
+const shape = (b, today) => ({id: b.id, ref: b.id.slice(0, 6).toUpperCase(), date: b.date, start: b.start, end: b.end, boat: BOAT[b.boat] || b.boatName || 'Morgana',
+      status: b.status, total: b.total, paid: b.paid || 0, deposit: b.deposit || Math.ceil((b.total || 0) / 2), past: b.date < today, invoice: `/invoice/${b.id}/${b.tok}`,
+      pay: b.status === 'pending' && b.date >= today ? `/api/pay/kashier?id=${b.id}&tok=${b.tok}` : ''});
+// Each account keeps the ids of its bookings (acct.bk), so "My bookings" reads only those instead of every booking.
+// Accounts made before this get their list built once from a full scan.
+export async function addBk(env, a, ...ids) {
+  const set = new Set(a.bk || []); ids.forEach(i => i && set.add(i));
+  if (set.size === (a.bk || []).length) return; a.bk = [...set]; await saveAcct(env, a);
+}
+export async function myBookings(env, a) {
+  if (!a.bk) { const all = await bookingsFor(env, acctMatch(a)); a.bk = all.map(x => x.id); await saveAcct(env, a); return all; }
+  const today = cairoToday(), rows = await Promise.all(a.bk.map(async id => { const d = await env.BOATS.get('bi:' + id); return d && env.BOATS.get(`bk:${d}:${id}`, 'json'); }));
+  return rows.filter(Boolean).filter(b => !(b.status === 'pending' && b.source === 'الموقع' && !b.paid && b.released)).sort((x, y) => (x.start < y.start ? 1 : -1)).map(b => shape(b, today));
+}
+export async function linkPhone(env, a, p) { a.phones = [...new Set([...(a.phones || []), p])]; await env.BOATS.put('pa:' + p, a.sub); }   // staff bookings on this mobile join the account
 export const acctMatch = a => b => (b.acct && b.acct === a.sub) || (a.phones || []).some(p => b.phone === p || b.phone2 === p);
 export {json, normPhone};
