@@ -181,6 +181,7 @@ function back(){rel();BK=null;GO=false;$('pay').hidden=true;document.querySelect
 $('pchg').onclick=back;
 window.addEventListener('pagehide',function(){if(BK&&!GO)rel(true)});
 window.addEventListener('pageshow',function(e){if(e.persisted&&(BK||GO))back();else if(!BK){rel()}});
+try{if(!f.name.value&&localStorage.getItem('mbname'))f.name.value=localStorage.getItem('mbname');if(!f.phone.value&&localStorage.getItem('mbphone'))f.phone.value=localStorage.getItem('mbphone')}catch(e){}   // filled after Google sign-in on /my
 avail();
 })();</script>
 </main>`;

@@ -4,6 +4,7 @@ import {syncBookings} from '../../_sheet.js';
 import {json, rid, normPhone, sha256} from '../../_lib.js';
 import {clash, addDays} from '../../_bk.js';
 import {quote, ITEM_LABEL} from '../../_price.js';
+import {session} from '../../_acct.js';
 import {getHolidays} from '../../_holidays.js';
 import {staffUnlocked} from '../../_gate.js';
 
@@ -44,6 +45,8 @@ export async function onRequestPost({request, env, waitUntil}) {
     items: q.items.map(i => ({...i, ar: ITEM_LABEL[i.k].ar, en: ITEM_LABEL[i.k].en})),
   };
   if (await clash(env, q.ready ? {...b, start: q.ready} : b)) return json({error: 'taken'}, 409);   // overnight needs the boat free from 4 PM
+  const me = await session(request, env).catch(() => null);
+  if (me) b.acct = me.acct.sub;   // signed-in customer: the booking shows up under "My bookings"
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b)); waitUntil(syncBookings(env, [b]));
   await env.BOATS.put('bi:' + b.id, b.date);
   await env.BOATS.put(ipKey, String(n + 1), {expirationTtl: 86400});
