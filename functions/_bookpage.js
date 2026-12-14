@@ -69,7 +69,7 @@ export async function bookPage(request, env, L) {
 <p class="mini">${t.mdrinks}</p>
 </fieldset>
 <fieldset><legend>${t.s3}</legend>
-<div class="lgb" id="lgb"><div id="lgout"><p>${t.lg}</p><div id="gbtn"></div><p class="mini"><a href="https://wa.me/${WA}" target="_blank" rel="noopener">${t.lgx}</a></p></div><p id="lgin" hidden>✓ ${t.lgok} <b id="lgname"></b> <small id="lgmail"></small></p></div>
+<div class="lgb" id="lgb"><div id="lgout"><p>${t.lg}</p><div id="gbtn"></div><p id="lgwait" class="av" hidden>⏳ ${L === 'en' ? 'Signing you in…' : 'بنسجّل دخولك…'}</p><p class="mini"><a href="https://wa.me/${WA}" target="_blank" rel="noopener">${t.lgx}</a></p></div><p id="lgin" hidden>✓ ${t.lgok} <b id="lgname"></b> <small id="lgmail"></small></p></div>
 <div class="r2"><label>${t.name}<input name="name" required autocomplete="name"></label><label>${t.phone}<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"></label></div>
 <div class="r2"><label>${t.phone2}<input name="phone2" inputmode="tel" dir="ltr"></label><label>${t.note}<input name="note"></label></div>
 <input name="website" tabindex="-1" autocomplete="off" class="hp" aria-hidden="true">
@@ -159,7 +159,7 @@ document.querySelectorAll('[data-q]').forEach(function(b){b.onclick=function(){v
 var BK=null,ME=null;
 function me(u){ME=u;$('lgout').hidden=true;$('lgin').hidden=false;$('lgname').textContent=u.name||'';$('lgmail').textContent=u.email||'';if(!f.name.value)f.name.value=u.name||'';if(!f.phone.value&&u.phone)f.phone.value=u.phone;try{localStorage.setItem('mbname',u.name||'');if(u.phone)localStorage.setItem('mbphone',u.phone)}catch(e){}}
 fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user){me(j.user);return}if(!j.clientId)return;
- var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=function(){google.accounts.id.initialize({client_id:j.clientId,ux_mode:'popup',callback:async function(c){try{var k=await (await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'google',credential:c.credential})})).json();if(k.user){me(k.user);$('err').textContent=''}}catch(e){}}});
+ var sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=function(){google.accounts.id.initialize({client_id:j.clientId,ux_mode:'popup',callback:async function(c){$('gbtn').hidden=true;$('lgwait').hidden=false;try{var k=await (await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'google',credential:c.credential})})).json();if(k.user){me(k.user);$('err').textContent=''}else throw 0}catch(e){$('gbtn').hidden=false}$('lgwait').hidden=true}});
  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:L==='en'?'en':'ar',width:Math.min(320,$('gbtn').clientWidth||300)})};document.head.appendChild(sc)}).catch(function(){});
 $('go').onclick=async function(){$('err').textContent='';var s=state();
  if(!ME){$('err').textContent=T.lgneed;$('lgb').scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -197,6 +197,7 @@ avail();
     .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${t.lead}">`)
     .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://www.morganayacht.com${L === 'en' ? '/en/book' : '/book'}">`)
     .replace(/<link rel="alternate" hreflang[^>]*>\s*/g, '')
+    .replace('href="/" lang="ar"', 'href="/book" lang="ar"').replace('href="/en" lang="en"', 'href="/en/book" lang="en"')
     .replace('<head>', '<head><meta name="robots" content="noindex">');
   return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 }

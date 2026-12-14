@@ -1,89 +1,125 @@
-// /my and /en/my — "My bookings": no account or password. Shows bookings saved on this device, and finds the rest
-// with the mobile number + any one booking number (on the WhatsApp confirmation, the payment page and the invoice).
+// /my and /en/my — "My bookings". Customers sign in with Google; their bookings show here on any device.
+// Fallback (collapsed): find bookings with the mobile number + one booking number, for people who booked on WhatsApp.
 const WA = '201028816191';
 const T = {
-  ar: {title: 'حجوزاتي | Morgana Yacht', h1: 'حجوزاتي', lead: 'شوف حجزك وفاتورتك في أي وقت.',
-    dev: 'محفوظة على الجهاز ده', find: 'دوّر على حجوزاتك', phone: 'رقم الموبايل اللي حجزت بيه', ref: 'رقم الحجز',
-    refh: 'هتلاقيه في رسالة التأكيد على واتساب أو الفاتورة أو صفحة الدفع، 6 حروف وأرقام زي K7Q2MX.', go: 'اعرض حجوزاتي',
-    none: 'مفيش حجوزات بالرقم ده ورقم الحجز ده. اتأكد منهم أو', wa: 'ابعتلنا على واتساب', limit: 'محاولات كتير النهارده، ابعتلنا على واتساب.', net: 'في مشكلة في الاتصال، جرب تاني.',
-    inv: 'الفاتورة', st: {confirmed: 'مؤكد', pending: 'في انتظار الدفع', cancelled: 'ملغي'}, past: 'رحلة سابقة', paid: 'المدفوع', total: 'الإجمالي', cur: 'جنيه',
-    lost: 'مش فاكر رقم الحجز؟', gin: 'سجّل دخول بحساب جوجل', gtxt: 'سجّل مرة واحدة، وكل حجوزاتك الجاية هتلاقيها هنا على أي موبايل أو كمبيوتر.', orf: 'أو من غير تسجيل: دوّر برقم الموبايل ورقم الحجز', hi: 'أهلًا', out: 'خروج', myp: 'رقم موبايلك', mypH: 'بنستخدمه نملالك بيانات الحجز بسرعة.', save: 'حفظ', saved: 'اتحفظ ✓', pnext: '🔐 سجّل دخول بحساب جوجل الأول عشان تكمّل الدفع، وتقدر تتابع حجزك وفاتورتك بعد كده في أي وقت.', found: 'اتحفظ ✓ — لقينا {n} حجز على الرقم ده. اكتب رقم أي حجز منهم تحت عشان يظهروا في حسابك.', yb: 'حجوزاتك', nob: 'لسه مفيش حجوزات على حسابك.', link: 'عندك حجز قديم مش ظاهر؟ ضيفه برقم الموبايل ورقم الحجز', linkb: 'ضيف حجوزاتي', gerr: 'تسجيل الدخول ما نجحش، جرب تاني.', lostm: 'عايز رقم حجزي، الموبايل اللي حجزت بيه: ', other: 'English', otherHref: '/en/my', book: '💳 احجز رحلة جديدة', bookHref: '/book'},
-  en: {title: 'My bookings | Morgana Yacht', h1: 'My bookings', lead: 'See your booking and invoice any time.',
-    dev: 'Saved on this device', find: 'Find your bookings', phone: 'Mobile number used for the booking', ref: 'Booking number',
-    refh: 'It is on the WhatsApp confirmation, the invoice and the payment page — 6 letters and digits like K7Q2MX.', go: 'Show my bookings',
-    none: 'No bookings match this number and booking number. Please check them or', wa: 'message us on WhatsApp', limit: 'Too many attempts today, please message us on WhatsApp.', net: 'Connection problem, please try again.',
-    inv: 'Invoice', st: {confirmed: 'Confirmed', pending: 'Awaiting payment', cancelled: 'Cancelled'}, past: 'Past trip', paid: 'Paid', total: 'Total', cur: 'EGP',
-    lost: 'Forgot your booking number?', gin: 'Sign in with Google', gtxt: 'Sign in once and all your future bookings will be here, on any phone or computer.', orf: 'Or without signing in: find them with your mobile and booking number', hi: 'Hi', out: 'Sign out', myp: 'Your mobile number', mypH: 'We use it to fill in your booking details faster.', save: 'Save', saved: 'Saved ✓', pnext: '🔐 Sign in with Google first to continue to payment; you can then track your booking and invoice any time.', found: 'Saved ✓ — we found {n} booking(s) on this number. Enter any one booking number below to add them to your account.', yb: 'Your bookings', nob: 'No bookings on your account yet.', link: 'Have an older booking that is not shown? Add it with your mobile and booking number', linkb: 'Add my bookings', gerr: 'Sign-in failed, please try again.', lostm: 'I need my booking number, my mobile is: ', other: 'عربي', otherHref: '/my', book: '💳 Book a new trip', bookHref: '/en/book'},
+  ar: {title: 'حجوزاتي | Morgana Yacht', h1: 'حجوزاتي', lead: 'تابع رحلاتك، حالة الدفع والفاتورة في مكان واحد.',
+    gin: 'سجّل دخول عشان تشوف حجوزاتك', gb: ['حالة كل حجز: مؤكد ولا مستني الدفع', 'المدفوع والباقي يوم الرحلة', 'الفاتورة وتفاصيل الرحلة في أي وقت'], gnote: 'دوسة واحدة بحساب جوجل، من غير باسورد جديد.',
+    alt: 'حجزت على واتساب ومش عايز تسجّل؟ دوّر برقم الموبايل ورقم الحجز', phone: 'رقم الموبايل اللي حجزت بيه', ref: 'رقم الحجز',
+    refh: 'موجود في رسالة التأكيد على واتساب أو الفاتورة: 6 حروف وأرقام.', go: 'اعرض حجوزاتي', lost: 'مش فاكر رقم الحجز؟ ابعتلنا على واتساب',
+    none: 'مفيش حجوزات بالرقمين دول. اتأكد منهم أو ابعتلنا على واتساب.', limit: 'محاولات كتير النهارده، ابعتلنا على واتساب.', net: 'في مشكلة في الاتصال، جرب تاني.',
+    hi: 'أهلًا', out: 'خروج', up: 'رحلاتك الجاية', past: 'رحلات سابقة', empty: 'لسه مفيش حجوزات على حسابك.', book: 'احجز رحلة',
+    inv: 'الفاتورة', pay: 'ادفع العربون', st: {confirmed: 'مؤكد', pending: 'مستني الدفع', cancelled: 'ملغي', done: 'تمت'},
+    dep: 'المطلوب دلوقتي (العربون)', paid: 'المدفوع', rest: 'الباقي يوم الرحلة', total: 'الإجمالي', cur: 'جنيه', from: 'من', to: 'لـ',
+    more: 'حاجات تانية', myp: 'رقم موبايلك (بنملا بيه بيانات الحجز)', save: 'حفظ', saved: 'اتحفظ ✓',
+    found: 'لقينا {n} حجز على الرقم ده. اكتب رقم أي حجز منهم تحت عشان ينضافوا لحسابك.', link: 'ضيف حجز قديم لحسابك (رقم الموبايل + رقم الحجز)', linkb: 'ضيف',
+    pnext: 'سجّل دخول الأول عشان تكمّل الدفع، وبعدها هتلاقي حجزك هنا دايمًا.', gerr: 'تسجيل الدخول ما نجحش، جرب تاني.', signing: 'بنسجّل دخولك ونجيب حجوزاتك…', back: 'English', backHref: '/en/my', bookHref: '/book'},
+  en: {title: 'My bookings | Morgana Yacht', h1: 'My bookings', lead: 'Your trips, payment status and invoices in one place.',
+    gin: 'Sign in to see your bookings', gb: ['Status of every booking: confirmed or awaiting payment', 'What you paid and what is left for the day', 'Your invoice and trip details any time'], gnote: 'One tap with your Google account — no new password.',
+    alt: 'Booked on WhatsApp and prefer not to sign in? Find it with your mobile and booking number', phone: 'Mobile number used for the booking', ref: 'Booking number',
+    refh: 'It is on the WhatsApp confirmation and the invoice: 6 letters and digits.', go: 'Show my bookings', lost: 'Forgot your booking number? Message us on WhatsApp',
+    none: 'No bookings match these numbers. Please check them or message us on WhatsApp.', limit: 'Too many attempts today, please message us on WhatsApp.', net: 'Connection problem, please try again.',
+    hi: 'Hi', out: 'Sign out', up: 'Upcoming trips', past: 'Past trips', empty: 'No bookings on your account yet.', book: 'Book a trip',
+    inv: 'Invoice', pay: 'Pay the deposit', st: {confirmed: 'Confirmed', pending: 'Awaiting payment', cancelled: 'Cancelled', done: 'Done'},
+    dep: 'Due now (deposit)', paid: 'Paid', rest: 'Due on the day', total: 'Total', cur: 'EGP', from: '', to: '–',
+    more: 'More', myp: 'Your mobile number (used to fill in bookings)', save: 'Save', saved: 'Saved ✓',
+    found: 'We found {n} booking(s) on this number. Enter any one booking number below to add them to your account.', link: 'Add an older booking (mobile + booking number)', linkb: 'Add',
+    pnext: 'Please sign in first to continue to payment — your booking will then always be here.', gerr: 'Sign-in failed, please try again.', signing: 'Signing you in and loading your bookings…', back: 'عربي', backHref: '/my', bookHref: '/en/book'},
 };
 export async function myPage(request, env, L) {
-  const t = T[L];
-  const tpl = await (await env.ASSETS.fetch(new URL(L === 'en' ? '/en' : '/', request.url))).text();
-  const main = `<main id="top"><section class="blk g my"><div class="in" style="padding-top:110px;max-width:760px">
-<p class="mini"><a href="${t.otherHref}" lang="${L === 'en' ? 'ar' : 'en'}">${t.other}</a></p>
+  const t = T[L], ar = L === 'ar';
+  const tpl = await (await env.ASSETS.fetch(new URL(ar ? '/' : '/en', request.url))).text();
+  const form = (id, btn) => `<form id="${id}" class="ff" autocomplete="on"><div class="r2"><label>${t.phone}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr" required></label>
+<label>${t.ref}<input name="ref" autocapitalize="characters" maxlength="10" placeholder="K7Q2MX" dir="ltr" required class="refi"></label></div>
+<p class="hint">${t.refh}</p><button class="btn coral">${btn}</button><p class="msg" aria-live="polite"></p></form>`;
+  const main = `<main id="top"><section class="blk g my"><div class="in mw">
 <h1>${t.h1}</h1><p class="lead">${t.lead}</p>
-<p class="pnext" id="pnext" hidden>${t.pnext}</p><div class="card2 acc" id="gout" hidden><h2>${t.gin}</h2><p class="hint">${t.gtxt}</p><div id="gbtn"></div><p class="err" id="gerr"></p></div>
-<div id="gin" hidden><div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div><button type="button" id="gx" class="lnk">${t.out}</button></div>
-<div class="card2"><label>${t.myp}<input id="gph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx"></label><p class="hint">${t.mypH}</p><button type="button" class="btn coral" id="gphs">${t.save}</button> <span id="gphm" class="av ok"></span></div>
-<h2>${t.yb}</h2><div id="gl" class="lst"></div><p class="hint" id="gnob" hidden>${t.nob}</p></div>
-<div id="devb" hidden><h2>${t.dev}</h2><div id="dev" class="lst"></div></div>
-<div class="card2" id="fcard"><h2 id="fh">${t.find}</h2><form id="ff" autocomplete="on">
-<label>${t.phone}<input name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" required></label>
-<label>${t.ref}<input name="ref" autocapitalize="characters" maxlength="10" placeholder="K7Q2MX" required style="text-transform:uppercase;letter-spacing:2px"></label>
-<p class="hint">${t.refh}</p><button class="btn coral" id="fgo">${t.go}</button><p id="fmsg" class="err" aria-live="polite"></p></form>
-<p class="hint"><a id="lost" target="_blank" rel="noopener" href="https://wa.me/${WA}">${t.lost}</a></p></div>
-<div id="res" class="lst"></div>
-<p style="margin-top:22px"><a class="btn coral" href="${t.bookHref}">${t.book}</a></p>
+<p class="pnext" id="pnext" hidden>🔐 ${t.pnext}</p>
+<div id="load" class="sk"><div></div><div></div></div>
+<div id="signing" class="signing" hidden><span class="spin"></span><b>${t.signing}</b></div>
+<div id="out" hidden>
+ <div class="hero2"><h2>${t.gin}</h2><ul>${t.gb.map(x => `<li>${x}</li>`).join('')}</ul><div id="gbtn"></div><p class="hint">${t.gnote}</p><p class="msg" id="gerr"></p></div>
+ <details class="alt" id="altd"><summary>${t.alt}</summary>${form('ff', t.go)}<p class="hint"><a href="https://wa.me/${WA}" target="_blank" rel="noopener">${t.lost}</a></p><div id="res" class="lst"></div></details>
+</div>
+<div id="in" hidden>
+ <div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div><button type="button" id="gx" class="lnk">${t.out}</button></div>
+ <h2 id="uph">${t.up}</h2><div id="upl" class="lst"></div>
+ <div class="empty" id="empty" hidden><p>${t.empty}</p><a class="btn coral" href="${t.bookHref}">${t.book}</a></div>
+ <h2 id="pah" hidden>${t.past}</h2><div id="pal" class="lst"></div>
+ <details class="alt" id="mored"><summary>${t.more}</summary>
+  <label class="one">${t.myp}<span><input id="gph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"><button type="button" class="btn line" id="gphs">${t.save}</button></span></label><p class="msg ok" id="gphm"></p>
+  <h3>${t.link}</h3>${form('lf', t.linkb)}
+ </details>
+</div>
 </div></section></main>
 <style>
-.who{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:12px 16px;margin-top:16px}.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}.who img:not([src]){display:none}.who div{flex:1;min-width:0}.who small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
-.pnext{background:#fdecea;border-inline-start:4px solid #d32f2f;border-radius:12px;padding:12px 14px;font-weight:600;margin-top:14px}.lnk{font:inherit;background:none;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);border-radius:999px;padding:7px 14px;color:var(--ink);cursor:pointer}#gbtn{min-height:44px;margin:6px 0}
-.my h2{font-size:1.25rem;margin:22px 0 10px}.my label{display:flex;flex-direction:column;gap:6px;margin:10px 0;font-weight:600}
-.my input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink)}
-.my .card2{background:var(--shell);border-radius:20px;padding:6px 20px 16px;margin-top:18px}.my .hint{font-size:.9rem;color:var(--mute);margin:4px 0 10px}
-.my .btn{border:0;cursor:pointer}.my .err{color:var(--coral);font-weight:700}
-.lst{display:grid;gap:10px;margin-top:12px}.bkc{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--shell);border-radius:16px;padding:14px 16px}
-.bkc b{font-size:1.05rem}.bkc small{display:block;color:var(--mute);margin-top:3px}.bkc a{font-weight:700;color:var(--coral);white-space:nowrap}
-.pill{display:inline-block;font-size:.8rem;font-weight:700;padding:3px 10px;border-radius:999px;color:#fff;background:#1e8e3e;margin-inline-start:8px;vertical-align:middle}.pill.p{background:#d32f2f}.pill.x,.pill.o{background:#6b7774}
+.my .mw{max-width:720px;margin:0 auto;padding-top:110px}.my h1{margin:0 0 4px}.my .lead{margin:0 0 18px}
+.my h2{font-size:1.2rem;margin:26px 0 10px}.my h3{font-size:1rem;margin:18px 0 6px}
+.hero2{background:var(--shell);border-radius:22px;padding:22px 22px 14px}.hero2 h2{margin:0 0 10px;font-size:1.35rem}.hero2 ul{margin:0 0 16px;padding:0;list-style:none;display:grid;gap:8px}
+.hero2 li{display:flex;gap:10px;align-items:flex-start}.hero2 li::before{content:'✓';color:#1e8e3e;font-weight:800}#gbtn{min-height:46px}
+.my .hint{font-size:.88rem;color:var(--mute);margin:8px 0}.my .msg{font-weight:700;color:var(--coral);margin:8px 0 0}.my .msg.ok{color:#1e8e3e}.my .msg:empty{display:none}
+.alt{margin-top:16px;border:1px solid color-mix(in srgb,var(--mute) 25%,transparent);border-radius:16px;padding:12px 16px}.alt summary{cursor:pointer;font-weight:600;color:var(--ink)}.alt[open] summary{margin-bottom:10px}
+.my label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:.95rem}.my .r2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.my input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink);min-width:0}
+.my .refi{text-transform:uppercase;letter-spacing:2px}.my .btn{border:0;cursor:pointer}.my .btn.line{border:1px solid var(--deep,#243f3b);background:transparent;color:var(--ink)}
+.my .one span{display:flex;gap:8px}.my .one input{flex:1}
+.who{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:12px 16px}.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}.who img:not([src]){display:none}
+.who div{flex:1;min-width:0}.who b{display:block}.who small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lnk{font:inherit;background:none;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);border-radius:999px;padding:7px 14px;color:var(--ink);cursor:pointer}
+.lst{display:grid;gap:12px}.bkc{background:var(--shell);border-radius:18px;padding:16px;border-inline-start:5px solid #1e8e3e}.bkc.p{border-color:#d32f2f}.bkc.x,.bkc.o{border-color:#9aa5a2;opacity:.85}
+.bkc .t{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.bkc .d{font-size:1.1rem;font-weight:700}.bkc .s bdi{white-space:nowrap}.bkc .s{color:var(--mute);font-size:.92rem;margin-top:2px}
+.pill{flex:none;font-size:.8rem;font-weight:700;padding:4px 11px;border-radius:999px;color:#fff;background:#1e8e3e}.pill.p{background:#d32f2f}.pill.x,.pill.o{background:#6b7774}
+.bkc .m{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:.92rem}.bkc .m b{font-weight:700}
+.bkc .a{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bkc .a a{font-size:.92rem;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);color:var(--ink)}
+.bkc .a a.pay{background:#d32f2f;border-color:#d32f2f;color:#fff}
+.empty{background:var(--shell);border-radius:18px;padding:18px;text-align:center}.empty p{margin:0 0 12px}
+.pnext{background:#fdecea;border-inline-start:4px solid #d32f2f;border-radius:12px;padding:12px 14px;font-weight:600}
+.sk div{height:84px;border-radius:18px;background:var(--shell);margin-bottom:12px;animation:skp 1.2s ease-in-out infinite}@keyframes skp{50%{opacity:.55}}
+.signing{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:22px;font-size:1.05rem}.spin{width:26px;height:26px;border-radius:50%;border:3px solid color-mix(in srgb,var(--mute) 30%,transparent);border-top-color:#1a73e8;animation:spn .8s linear infinite;flex:none}@keyframes spn{to{transform:rotate(360deg)}}
 .my [hidden]{display:none!important}
+@media(max-width:560px){.my .r2{grid-template-columns:1fr}.my .mw{padding-top:96px}}
 </style>
 <script>(function(){
-var L=${JSON.stringify(L)},T=${JSON.stringify({found: t.found, orf: t.orf, link: t.link, linkb: t.linkb, saved: t.saved, gerr: t.gerr, find: t.find, go: t.go, none: t.none, wa: t.wa, limit: t.limit, net: t.net, inv: t.inv, st: t.st, past: t.past, paid: t.paid, total: t.total, cur: t.cur, lostm: t.lostm})},WA=${JSON.stringify(WA)};
+var L=${JSON.stringify(L)},T=${JSON.stringify({dep: t.dep, st: t.st, inv: t.inv, pay: t.pay, paid: t.paid, rest: t.rest, total: t.total, cur: t.cur, from: t.from, to: t.to, none: t.none, limit: t.limit, net: t.net, hi: t.hi, saved: t.saved, found: t.found, gerr: t.gerr})};
 function $(i){return document.getElementById(i)}
-function fd(d){try{return new Date(d+'T12:00').toLocaleDateString(L==='en'?'en-GB':'ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}}
-function card(x){var c=document.createElement('div');c.className='bkc';var l=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
- b.textContent=fd(x.date)+' · ';var bd=document.createElement('bdi');bd.textContent=x.boat||'Morgana';b.appendChild(bd);
- if(x.status){var p=document.createElement('span');p.className='pill '+(x.past&&x.status==='confirmed'?'o':x.status==='pending'?'p':x.status==='cancelled'?'x':'');p.textContent=x.past&&x.status==='confirmed'?T.past:T.st[x.status]||x.status;b.appendChild(p)}
- s.textContent='No. '+x.ref+(x.total?' · '+T.total+' '+Number(x.total).toLocaleString('en-US')+' '+T.cur+' · '+T.paid+' '+Number(x.paid||0).toLocaleString('en-US'):'');
- l.append(b,s);var a=document.createElement('a');a.href=x.url||x.invoice;a.textContent=T.inv+' ←';if(L==='en')a.textContent='→ '+T.inv;c.append(l,a);return c}
-var M=[];try{M=JSON.parse(localStorage.getItem('mybk')||'[]')}catch(e){}
-try{localStorage.removeItem('mybk')}catch(e){}   // bookings now live in the signed-in account, not on the device
-$('ff').phone.addEventListener('input',function(){$('lost').href='https://wa.me/'+WA+'?text='+encodeURIComponent(T.lostm+this.value)});
-$('ff').onsubmit=async function(e){e.preventDefault();var m=$('fmsg');m.textContent='';$('res').innerHTML='';$('fgo').disabled=true;
- try{var r=await fetch(ME?'/api/acct':'/api/book/find',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'link',phone:this.phone.value,ref:this.ref.value})}),j=await r.json();
-  if(ME&&j.user){show(j);this.reset();return}
-  if(j.ok){j.list.forEach(function(x){$('res').appendChild(card(x))});
-   $('res').scrollIntoView({behavior:'smooth'})}
-  else if(j.error==='limit')m.textContent=T.limit;
-  else{m.textContent=T.none+' ';var a=document.createElement('a');a.href='https://wa.me/'+WA;a.target='_blank';a.textContent=T.wa;m.appendChild(a)}
- }catch(e){m.textContent=T.net}$('fgo').disabled=false};
-var ME=null,NX=(new URLSearchParams(location.search).get('next')||'');if(NX.indexOf('/api/pay/kashier?')!==0)NX='';if(NX){$('pnext').hidden=false;$('fcard').hidden=true}
-function show(j){ME=j.user;if(NX){location.replace(NX);return}$('gout').hidden=true;$('gin').hidden=false;$('devb').hidden=true;$('gname').textContent=T_hi+' '+(ME.name||'');$('gmail').textContent=ME.email||'';if(ME.pic)$('gpic').src=ME.pic;$('gph').value=ME.phone||'';
- $('gl').innerHTML='';(j.bookings||[]).forEach(function(x){$('gl').appendChild(card(x))});$('gnob').hidden=!!(j.bookings||[]).length;$('fh').textContent=T.link;$('fgo').textContent=T.linkb;$('res').innerHTML='';
- try{localStorage.setItem('mbname',ME.name||'');if(ME.phone)localStorage.setItem('mbphone',ME.phone)}catch(e){}}
-var T_hi=${JSON.stringify(t.hi)};
-async function google(c){$('gerr').textContent='';try{var j=await (await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'google',credential:c.credential})})).json();if(j.user)show(j);else $('gerr').textContent=T.gerr}catch(e){$('gerr').textContent=T.gerr}}
-$('gx').onclick=async function(){await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:'{"action":"logout"}'});try{google_.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
-$('gphs').onclick=async function(){var j=await (await fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'phone',phone:$('gph').value})})).json();$('gphm').textContent=j.user?T.saved:'✗';if(j.other){$('gphm').textContent=T.found.replace('{n}',j.other);$('ff').phone.value=$('gph').value;$('ff').ref.focus();$('fcard').scrollIntoView({behavior:'smooth'})}if(j.user){ME=j.user;try{localStorage.setItem('mbphone',ME.phone)}catch(e){}}};
-fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user){show(j);return}if(!j.clientId)return;$('gout').hidden=false;$('fh').textContent=T.orf;
- var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=function(){google_=window.google;google_.accounts.id.initialize({client_id:j.clientId,callback:google,ux_mode:'popup',use_fedcm_for_prompt:true});google_.accounts.id.renderButton($('gbtn'),{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:L==='en'?'en':'ar',width:Math.min(320,$('gbtn').clientWidth||320)})};document.head.appendChild(s)}).catch(function(){});
-var google_=null;
+try{localStorage.removeItem('mybk')}catch(e){}
+var NX=new URLSearchParams(location.search).get('next')||'';if(NX.indexOf('/api/pay/kashier?')!==0)NX='';if(NX)$('pnext').hidden=false;
+var loc=L==='en'?'en-GB':'ar-EG-u-nu-latn';
+function fd(d){return new Date(d+'T12:00').toLocaleDateString(loc,{weekday:'long',day:'numeric',month:'long',year:'numeric'})}
+function hm(s){if(!s)return '';var h=+s.slice(11,13),m=s.slice(14,16);if(L==='en')return (h%12||12)+(m!=='00'?':'+m:'')+(h<12?' AM':' PM');return (h%12||12)+(m!=='00'?':'+m:'')+(h<12?' الصبح':h<15?' الظهر':h<18?' العصر':' بالليل')}
+function money(n){return Number(n||0).toLocaleString('en-US')+' '+T.cur}
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function card(x){var k=x.status==='cancelled'?'x':x.past?'o':x.status==='pending'?'p':'';var c=el('div','bkc '+k),t=el('div','t'),l=el('div');
+ l.append(el('div','d',fd(x.date)));var s=el('div','s');s.append(el('bdi',null,x.boat),document.createTextNode(' · '),el('bdi',null,'No. '+x.ref));l.append(s);
+ if(x.start){l.append(el('div','s',(T.from?T.from+' ':'')+hm(x.start)+' '+T.to+' '+hm(x.end)))}
+ t.append(l,el('span','pill '+k,x.status==='confirmed'&&x.past?T.st.done:T.st[x.status]||x.status));c.append(t);
+ if(x.total&&x.status!=='cancelled'){var m=el('div','m');m.innerHTML='';(x.past?[[T.total,x.total]]:x.status==='pending'?[[T.total,x.total],[T.dep,Math.max(0,(x.deposit||0)-x.paid)]]:[[T.total,x.total],[T.paid,x.paid],[T.rest,Math.max(0,x.total-x.paid)]]).forEach(function(r){var i=el('span');i.append(document.createTextNode(r[0]+': '),el('b',null,money(r[1])));m.append(i)});c.append(m)}
+ var a=el('div','a');if(x.pay){var p=el('a','pay','💳 '+T.pay);p.href=x.pay+'&lang='+L;a.append(p)}var v=el('a',null,'🧾 '+T.inv);v.href=x.invoice;a.append(v);c.append(a);return c}
+function list(bk){var by=function(a,b){return a.date<b.date?-1:a.date>b.date?1:0},up=(bk||[]).filter(function(x){return !x.past&&x.status!=='cancelled'}).sort(by),pa=(bk||[]).filter(function(x){return x.past||x.status==='cancelled'}).sort(by).reverse();
+ $('upl').innerHTML='';$('pal').innerHTML='';up.forEach(function(x){$('upl').append(card(x))});pa.forEach(function(x){$('pal').append(card(x))});
+ $('empty').hidden=!!up.length;$('uph').hidden=!up.length&&!pa.length?true:false;$('pah').hidden=!pa.length}
+function show(j){var u=j.user;if(NX){$('out').hidden=true;$('signing').hidden=false;location.replace(NX);return}$('load').hidden=true;$('out').hidden=true;$('in').hidden=false;
+ $('gname').textContent=T.hi+' '+(u.name||'');$('gmail').textContent=u.email||'';if(u.pic)$('gpic').src=u.pic;$('gph').value=u.phone||'';list(j.bookings);
+ try{localStorage.setItem('mbname',u.name||'');if(u.phone)localStorage.setItem('mbphone',u.phone)}catch(e){}}
+function post(b){return fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(function(r){return r.json()})}
+function lookup(fm,url,done){fm.onsubmit=async function(e){e.preventDefault();var m=fm.querySelector('.msg'),b=fm.querySelector('button');m.textContent='';b.disabled=true;
+ try{var j=await (await fetch(url,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'link',phone:fm.phone.value,ref:fm.ref.value})})).json();
+  if(j.ok||j.user){done(j);fm.reset()}else m.textContent=j.error==='limit'?T.limit:T.none}catch(err){m.textContent=T.net}b.disabled=false}}
+lookup($('ff'),'/api/book/find',function(j){$('res').innerHTML='';j.list.forEach(function(x){$('res').append(card(x))})});
+lookup($('lf'),'/api/acct',function(j){list(j.bookings);$('gphm').textContent=T.saved;scrollTo({top:0,behavior:'smooth'})});
+$('gx').onclick=async function(){await post({action:'logout'});try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
+$('gphs').onclick=async function(){var j=await post({action:'phone',phone:$('gph').value});$('gphm').textContent=j.user?(j.other?T.found.replace('{n}',j.other):T.saved):'✗';
+ if(j.other){$('lf').phone.value=$('gph').value;$('lf').ref.focus()}if(j.user&&j.user.phone)try{localStorage.setItem('mbphone',j.user.phone)}catch(e){}};
+fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user)return show(j);$('load').hidden=true;$('out').hidden=false;if(NX)$('altd').hidden=true;if(!j.clientId)return;
+ var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=function(){google.accounts.id.initialize({client_id:j.clientId,ux_mode:'popup',callback:async function(c){$('gerr').textContent='';$('out').hidden=true;$('signing').hidden=false;try{var k=await post({action:'google',credential:c.credential});if(k.user){$('signing').hidden=true;show(k)}else throw 0}catch(e){$('signing').hidden=true;$('out').hidden=false;$('gerr').textContent=T.gerr}}});
+  google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:L==='en'?'en':'ar',width:Math.min(340,$('gbtn').clientWidth||320)})};document.head.appendChild(s)}).catch(function(){$('load').hidden=true;$('out').hidden=false});
 })();</script>`;
   const html = tpl.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<main id="top">[\s\S]*<\/main>/, () => main)
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${t.title}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, () => `<meta name="description" content="${t.lead}">`)
-    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://www.morganayacht.com${L === 'en' ? '/en/my' : '/my'}">`)
+    .replace(/<link rel="canonical" href="[^"]*">/, `<link rel="canonical" href="https://www.morganayacht.com${ar ? '/my' : '/en/my'}">`)
     .replace(/<link rel="alternate" hreflang[^>]*>\s*/g, '')
+    .replace('href="/" lang="ar"', 'href="/my" lang="ar"').replace('href="/en" lang="en"', 'href="/en/my" lang="en"')   // header language switch stays on this page
     .replace('<head>', '<head><meta name="robots" content="noindex">');
   return new Response(html, {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 }
