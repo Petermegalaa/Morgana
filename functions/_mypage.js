@@ -56,12 +56,12 @@ function card(x){var c=document.createElement('div');c.className='bkc';var l=doc
  s.textContent='No. '+x.ref+(x.total?' · '+T.total+' '+Number(x.total).toLocaleString('en-US')+' '+T.cur+' · '+T.paid+' '+Number(x.paid||0).toLocaleString('en-US'):'');
  l.append(b,s);var a=document.createElement('a');a.href=x.url||x.invoice;a.textContent=T.inv+' ←';if(L==='en')a.textContent='→ '+T.inv;c.append(l,a);return c}
 var M=[];try{M=JSON.parse(localStorage.getItem('mybk')||'[]')}catch(e){}
-if(M.length){$('devb').hidden=false;M.forEach(function(x){$('dev').appendChild(card(x))})}
+try{localStorage.removeItem('mybk')}catch(e){}   // bookings now live in the signed-in account, not on the device
 $('ff').phone.addEventListener('input',function(){$('lost').href='https://wa.me/'+WA+'?text='+encodeURIComponent(T.lostm+this.value)});
 $('ff').onsubmit=async function(e){e.preventDefault();var m=$('fmsg');m.textContent='';$('res').innerHTML='';$('fgo').disabled=true;
  try{var r=await fetch(ME?'/api/acct':'/api/book/find',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:'link',phone:this.phone.value,ref:this.ref.value})}),j=await r.json();
   if(ME&&j.user){show(j);this.reset();return}
-  if(j.ok){j.list.forEach(function(x){$('res').appendChild(card(x))});try{var S=JSON.parse(localStorage.getItem('mybk')||'[]');j.list.forEach(function(x){if(x.status!=='cancelled'&&!S.some(function(y){return y.url===x.invoice}))S.push({ref:x.ref,date:x.date,boat:x.boat,url:x.invoice})});localStorage.setItem('mybk',JSON.stringify(S.slice(0,20)))}catch(e){}
+  if(j.ok){j.list.forEach(function(x){$('res').appendChild(card(x))});
    $('res').scrollIntoView({behavior:'smooth'})}
   else if(j.error==='limit')m.textContent=T.limit;
   else{m.textContent=T.none+' ';var a=document.createElement('a');a.href='https://wa.me/'+WA;a.target='_blank';a.textContent=T.wa;m.appendChild(a)}
