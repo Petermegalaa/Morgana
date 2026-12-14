@@ -7,7 +7,7 @@ const T = {
     alt: 'حجزت على واتساب ومش عايز تسجّل؟ دوّر برقم الموبايل ورقم الحجز', phone: 'رقم الموبايل اللي حجزت بيه', ref: 'رقم الحجز',
     refh: 'موجود في رسالة التأكيد على واتساب أو الفاتورة: 6 حروف وأرقام.', go: 'اعرض حجوزاتي', lost: 'مش فاكر رقم الحجز؟ ابعتلنا على واتساب',
     none: 'مفيش حجوزات بالرقمين دول. اتأكد منهم أو ابعتلنا على واتساب.', limit: 'محاولات كتير النهارده، ابعتلنا على واتساب.', net: 'في مشكلة في الاتصال، جرب تاني.',
-    hi: 'أهلًا', out: 'خروج', up: 'رحلاتك الجاية', past: 'رحلات سابقة', empty: 'لسه مفيش حجوزات على حسابك.', book: 'احجز رحلة',
+    hi: 'أهلًا', out: 'خروج', up: 'رحلاتك الجاية', past: 'رحلات سابقة', empty: 'لسه مفيش حجوزات على حسابك.', eadd: 'حجزت قبل كده على واتساب أو بإيميل تاني؟ ضيف حجزك برقم الموبايل ورقم الحجز', book: 'احجز رحلة',
     inv: 'الفاتورة', pay: 'ادفع العربون', st: {confirmed: 'مؤكد', pending: 'مستني الدفع', cancelled: 'ملغي', done: 'تمت'},
     dep: 'المطلوب دلوقتي (العربون)', paid: 'المدفوع', rest: 'الباقي يوم الرحلة', total: 'الإجمالي', cur: 'جنيه', from: 'من', to: 'لـ',
     more: 'حاجات تانية', myp: 'رقم موبايلك (بنملا بيه بيانات الحجز)', save: 'حفظ', saved: 'اتحفظ ✓',
@@ -18,7 +18,7 @@ const T = {
     alt: 'Booked on WhatsApp and prefer not to sign in? Find it with your mobile and booking number', phone: 'Mobile number used for the booking', ref: 'Booking number',
     refh: 'It is on the WhatsApp confirmation and the invoice: 6 letters and digits.', go: 'Show my bookings', lost: 'Forgot your booking number? Message us on WhatsApp',
     none: 'No bookings match these numbers. Please check them or message us on WhatsApp.', limit: 'Too many attempts today, please message us on WhatsApp.', net: 'Connection problem, please try again.',
-    hi: 'Hi', out: 'Sign out', up: 'Upcoming trips', past: 'Past trips', empty: 'No bookings on your account yet.', book: 'Book a trip',
+    hi: 'Hi', out: 'Sign out', up: 'Upcoming trips', past: 'Past trips', empty: 'No bookings on your account yet.', eadd: 'Booked before on WhatsApp or with another email? Add it with your mobile and booking number', book: 'Book a trip',
     inv: 'Invoice', pay: 'Pay the deposit', st: {confirmed: 'Confirmed', pending: 'Awaiting payment', cancelled: 'Cancelled', done: 'Done'},
     dep: 'Due now (deposit)', paid: 'Paid', rest: 'Due on the day', total: 'Total', cur: 'EGP', from: '', to: '–',
     more: 'More', myp: 'Your mobile number (used to fill in bookings)', save: 'Save', saved: 'Saved ✓',
@@ -43,7 +43,7 @@ export async function myPage(request, env, L) {
 <div id="in" hidden>
  <div class="who"><img id="gpic" alt="" referrerpolicy="no-referrer"><div><b id="gname"></b><small id="gmail"></small></div><button type="button" id="gx" class="lnk">${t.out}</button></div>
  <h2 id="uph">${t.up}</h2><div id="upl" class="lst"></div>
- <div class="empty" id="empty" hidden><p>${t.empty}</p><a class="btn coral" href="${t.bookHref}">${t.book}</a></div>
+ <div class="empty" id="empty" hidden><p>${t.empty}</p><a class="btn coral" href="${t.bookHref}">${t.book}</a><button type="button" class="lnk2" id="eadd">${t.eadd}</button></div>
  <h2 id="pah" hidden>${t.past}</h2><div id="pal" class="lst"></div>
  <details class="alt" id="mored"><summary>${t.more}</summary>
   <label class="one">${t.myp}<span><input id="gph" type="tel" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr"><button type="button" class="btn line" id="gphs">${t.save}</button></span></label><p class="msg ok" id="gphm"></p>
@@ -62,7 +62,7 @@ export async function myPage(request, env, L) {
 .my input{font:inherit;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);background:var(--salt);color:var(--ink);min-width:0}
 .my .refi{text-transform:uppercase;letter-spacing:2px}.my .btn{border:0;cursor:pointer}.my .btn.line{border:1px solid var(--deep,#243f3b);background:transparent;color:var(--ink)}
 .my .one span{display:flex;gap:8px}.my .one input{flex:1}
-.who{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:12px 16px}.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}.who img:not([src]){display:none}
+.who{margin-bottom:4px;display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:12px 16px}.who img{width:44px;height:44px;border-radius:50%;object-fit:cover}.who img:not([src]){display:none}
 .who div{flex:1;min-width:0}.who b{display:block}.who small{display:block;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lnk{font:inherit;background:none;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);border-radius:999px;padding:7px 14px;color:var(--ink);cursor:pointer}
 .lst{display:grid;gap:12px}.bkc{background:var(--shell);border-radius:18px;padding:16px;border-inline-start:5px solid #1e8e3e}.bkc.p{border-color:#d32f2f}.bkc.x,.bkc.o{border-color:#9aa5a2;opacity:.85}
@@ -71,7 +71,7 @@ export async function myPage(request, env, L) {
 .bkc .m{display:flex;flex-wrap:wrap;gap:6px 18px;margin:12px 0 0;font-size:.92rem}.bkc .m b{font-weight:700}
 .bkc .a{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bkc .a a{font-size:.92rem;padding:9px 16px;border-radius:999px;text-decoration:none;font-weight:700;border:1px solid color-mix(in srgb,var(--mute) 40%,transparent);color:var(--ink)}
 .bkc .a a.pay{background:#d32f2f;border-color:#d32f2f;color:#fff}
-.empty{background:var(--shell);border-radius:18px;padding:18px;text-align:center}.empty p{margin:0 0 12px}
+.empty{background:var(--shell);border-radius:18px;padding:18px;text-align:center;margin-top:14px}.empty .lnk2{display:block;margin-top:12px;font-size:.9rem;color:var(--mute);background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline;width:100%}.empty p{margin:0 0 12px}
 .pnext{background:#fdecea;border-inline-start:4px solid #d32f2f;border-radius:12px;padding:12px 14px;font-weight:600}
 .sk div{height:84px;border-radius:18px;background:var(--shell);margin-bottom:12px;animation:skp 1.2s ease-in-out infinite}@keyframes skp{50%{opacity:.55}}
 .signing{display:flex;align-items:center;gap:12px;background:var(--shell);border-radius:18px;padding:22px;font-size:1.05rem}.spin{width:26px;height:26px;border-radius:50%;border:3px solid color-mix(in srgb,var(--mute) 30%,transparent);border-top-color:#1a73e8;animation:spn .8s linear infinite;flex:none}@keyframes spn{to{transform:rotate(360deg)}}
@@ -106,6 +106,7 @@ function lookup(fm,url,done){fm.onsubmit=async function(e){e.preventDefault();va
   if(j.ok||j.user){done(j);fm.reset()}else m.textContent=j.error==='limit'?T.limit:T.none}catch(err){m.textContent=T.net}b.disabled=false}}
 lookup($('ff'),'/api/book/find',function(j){$('res').innerHTML='';j.list.forEach(function(x){$('res').append(card(x))})});
 lookup($('lf'),'/api/acct',function(j){list(j.bookings);$('gphm').textContent=T.saved;scrollTo({top:0,behavior:'smooth'})});
+$('eadd').onclick=function(){$('mored').open=true;$('lf').scrollIntoView({behavior:'smooth',block:'center'});$('lf').phone.focus()};
 $('gx').onclick=async function(){await post({action:'logout'});try{google.accounts.id.disableAutoSelect()}catch(e){}location.reload()};
 $('gphs').onclick=async function(){var j=await post({action:'phone',phone:$('gph').value});$('gphm').textContent=j.user?(j.other?T.found.replace('{n}',j.other):T.saved):'✗';
  if(j.other){$('lf').phone.value=$('gph').value;$('lf').ref.focus()}if(j.user&&j.user.phone)try{localStorage.setItem('mbphone',j.user.phone)}catch(e){}};
