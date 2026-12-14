@@ -24,6 +24,7 @@ export async function onRequestGet({request, env}) {
     await release(env, b0.id, b0.tok);   // not paid → the day is free again now; "try again" re-checks and holds it
     return page('الدفع ما تمّش', 'The payment did not go through. You can try again.', `/api/pay/kashier?id=${b0.id}&tok=${b0.tok}`, false);
   }
-  await applyPayment(env, {orderId, transactionId: p.get('transactionId'), amount: p.get('amount')});
+  const pb = await applyPayment(env, {orderId, transactionId: p.get('transactionId'), amount: p.get('amount')});
+  if (pb && pb.conflict) return page('استلمنا الدفع، بس الميعاد ده اتحجز قبلك', 'We received your payment, but this time was booked just before you paid. Our team will contact you on WhatsApp right away to move your day or refund you in full.', 'https://wa.me/201028816191', false);
   return page('تم الدفع وتأكيد حجزك 🎉', 'Payment received — your booking is confirmed.', inv, {ref: b0.id.slice(0, 6).toUpperCase(), date: b0.date, boat: ({morgana: 'Morgana', portofino2: 'Portofino 2', coquette: 'Coquette'})[b0.boat] || b0.boatName || 'Morgana'});
 }

@@ -1,5 +1,5 @@
 import {json, rid, normPhone} from '../../_lib.js';
-import {who, deny, listBookings, clash, getCfg, partnerOf} from '../../_bk.js';
+import {who, deny, listBookings, clash, getCfg, partnerOf, bumpUnpaid} from '../../_bk.js';
 import {PAGE_VER} from '../../staff.js';
 import {EXTRAS} from '../../_price.js';
 import {syncBookings} from '../../_sheet.js';
@@ -56,6 +56,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   // staff booking waiting for the deposit, paid by card through a payment link
   if (body.pending && !body.cancelled) { b.status = 'pending'; b.deposit = Math.max(1, num(body.deposit) || Math.ceil(b.total / 2)); b.paid = 0; }   // deposit = half the total
   if (body.cancelled) { b.status = 'cancelled'; b.refund = body.refund ? 'deposit' : 'none'; b.log = [{t: Date.now(), by: me.name, a: 'cancel'}]; }
+  await bumpUnpaid(env, b, me.name);   // staff wins over unpaid online reservations
   const c = b.status === 'cancelled' ? null : await clash(env, b);
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
   await env.BOATS.put(`bk:${b.date}:${b.id}`, JSON.stringify(b));

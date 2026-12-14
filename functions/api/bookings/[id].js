@@ -1,7 +1,7 @@
 import {syncBookings} from '../../_sheet.js';
 import {notifyStaff, bookingNote} from '../../_push.js';
 import {json, rid} from '../../_lib.js';
-import {who, deny, clash} from '../../_bk.js';
+import {who, deny, clash, bumpUnpaid} from '../../_bk.js';
 import {shape} from './index.js';
 
 // POST /api/bookings/<id>  {action: 'update' | 'cancel' | 'restore' | 'delete', ...fields}
@@ -16,7 +16,7 @@ export async function onRequestPost({request, env, params, waitUntil}) {
   if (body.action === 'cancel' || body.action === 'restore') {
     const b = {...old, status: body.action === 'cancel' ? 'cancelled' : 'confirmed', log};
     if (body.action === 'cancel') b.refund = body.refund ? 'deposit' : 'none'; else delete b.refund;
-    if (b.status === 'confirmed') { const c = await clash(env, b); if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409); }
+    if (b.status === 'confirmed') { await bumpUnpaid(env, b, me.name); const c = await clash(env, b); if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409); }
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
     waitUntil(syncBookings(env, [b]));
     if (body.action === 'cancel') waitUntil(notifyStaff(env, bookingNote(b, 'cancel', me.name), me.name));
@@ -26,6 +26,7 @@ export async function onRequestPost({request, env, params, waitUntil}) {
     const paid = Math.max(0, Math.round(Number(body.paid) || 0));
     if (!paid || paid > old.total) return json({error: 'paid'}, 400);
     const b = {...old, status: 'confirmed', paid, log};
+    await bumpUnpaid(env, b, me.name);
     const c = await clash(env, b);
     if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
     await env.BOATS.put(`bk:${date}:${b.id}`, JSON.stringify(b));
@@ -48,6 +49,7 @@ export async function onRequestPost({request, env, params, waitUntil}) {
   if (body.action !== 'update') return json({error: 'action'}, 400);
   const {b, bad} = await shape(env, body, {...old, log});
   if (bad.length) return json({error: 'invalid', fields: bad}, 400);
+  await bumpUnpaid(env, b, me.name);
   const c = await clash(env, b);
   if (c && !body.force) return json({error: 'clash', with: {name: c.name, start: c.start, end: c.end}}, 409);
   if (b.date !== date) await env.BOATS.delete(`bk:${date}:${b.id}`);
