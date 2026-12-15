@@ -189,7 +189,7 @@ window.addEventListener('pagehide',function(){if(BK&&!GO)rel(true)});
 window.addEventListener('pageshow',function(e){if(e.persisted&&(BK||GO))back();else if(!BK){rel()}});
 try{if(!f.name.value&&localStorage.getItem('mbname'))f.name.value=localStorage.getItem('mbname');if(!f.phone.value&&localStorage.getItem('mbphone'))f.phone.value=localStorage.getItem('mbphone')}catch(e){}   // filled after Google sign-in on /my
 avail();
-})();</script>
+})();document.addEventListener('input',e=>{const t=e.target;if(!t||t.tagName!='INPUT'||!/^phone2?$/.test(t.name))return;const v=t.value,c=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\\d+]/g,'').replace(/(?!^)\\+/g,'');if(c!==v)t.value=c},true);</script>
 </main>`;
   const html = tpl.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<main id="top">[\s\S]*<\/main>/, () => main)
