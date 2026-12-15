@@ -33,7 +33,7 @@ function bookLinks(res, en) {
 
 // Google Analytics 4 (+ Microsoft Clarity once its id is set) on public pages of the live site only.
 // Events: call_click, whatsapp_click, begin_checkout (booking form sent), purchase (sent by /pay/return).
-const GA_ID = 'G-SP9KSQYK7Q', CLARITY_ID = '';
+const GA_ID = 'G-SP9KSQYK7Q', CLARITY_ID = 'ztic6s9t5y';
 function analytics(res) {
   const tag = `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
