@@ -12,6 +12,7 @@ export async function onRequest({request, env, next}) {
   const url = new URL(request.url), p = decodeURIComponent(url.pathname);
   const html = (res.headers.get('content-type') || '').includes('text/html');
   if (html && request.method === 'GET' && !/^\/(staff|captain|invoice)/.test(p) && (bookingOpen(env) || await staffUnlocked(request, env))) res = bookLinks(res, p.startsWith('/en'));
+  if (html && request.method === 'GET' && !/^\/(staff|captain|invoice|admin)/.test(p) && !url.hostname.endsWith('.pages.dev')) res = analytics(res);
   res = secure(res, html);
   if (!url.hostname.endsWith('.pages.dev')) return res;
   const r = new Response(res.body, res);
@@ -28,6 +29,19 @@ function bookLinks(res, en) {
     .on('body', {element(e) { e.append(`<script>(function(){var m=document.cookie.match(/(?:^|; )cu=([^;]*)/),a=document.getElementById('accl'),o=document.getElementById('acout');if(!a||!m)return;var n=decodeURIComponent(m[1]);a.textContent='👤 '+${JSON.stringify(en ? 'My account' : 'حسابي')}+(n&&n!=='✓'?' ('+n+')':'');o.hidden=false;document.getElementById('acoutl').onclick=function(ev){ev.preventDefault();fetch('/api/acct',{method:'POST',headers:{'content-type':'application/json'},body:'{"action":"logout"}'}).then(function(){try{google.accounts.id.disableAutoSelect()}catch(x){}location.href=${JSON.stringify(en ? '/en' : '/')}})}})()</script>`, {html: true}); }})
     .on('#mnav ul > li:nth-child(3)', {element(e) { e.after(`<li class="bkli"><a href="${href}">${label}</a></li><li class="myli"><a href="${en ? '/en/my' : '/my'}">${en ? '📋 My bookings' : '📋 حجوزاتي'}</a></li>`, {html: true}); }})
     .transform(res);
+}
+
+// Google Analytics 4 (+ Microsoft Clarity once its id is set) on public pages of the live site only.
+// Events: call_click, whatsapp_click, begin_checkout (booking form sent), purchase (sent by /pay/return).
+const GA_ID = 'G-SP9KSQYK7Q', CLARITY_ID = '';
+function analytics(res) {
+  const tag = `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');
+document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
+if(/^tel:/i.test(h))gtag('event','call_click',{link_url:h,page_path:location.pathname});
+else if(h.indexOf('wa.me/')>-1||h.indexOf('whatsapp.com/')>-1)gtag('event','whatsapp_click',{link_url:h.split('?')[0],page_path:location.pathname});},true);
+document.addEventListener('submit',function(e){if(/^\\/(en\\/)?book\\/?$/.test(location.pathname))gtag('event','begin_checkout',{currency:'EGP'})},true);</script>`
+    + (CLARITY_ID ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${CLARITY_ID}");</script>` : '');
+  return new HTMLRewriter().on('body', {element(e) { e.append(tag, {html: true}); }}).transform(res);
 }
 
 // security headers on every response (static files and functions alike)
