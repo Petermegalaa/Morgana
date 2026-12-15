@@ -22,7 +22,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   const staff = await staffUnlocked(request, env);
   if (n >= LIMIT && !staff) return json({error: 'limit'}, 429);
   const me = await session(request, env).catch(() => null);
-  if (!me && !staff) return json({error: 'login'}, 401);   // customers sign in (Google) so they can track the booking
+  // sign-in is optional: if signed in, the booking is attached to the account
 
   const date = clean(body.date, 10), today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
   const bad = [];
