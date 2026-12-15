@@ -71,7 +71,7 @@ export async function onRequestGet({params, env, request, waitUntil}) {
 .name{font-size:28px;font-weight:700;margin:0 0 8px;color:#243f3b}.big{font-size:17px;font-weight:700;margin:0 0 4px}
 .sub2{display:block;font-size:.92em;color:#55625f;margin-top:3px;text-align:left}.st .sub2{text-align:right}
 hr{border:0;border-top:1px solid #dde2e0;margin:30px 0}
-.row{display:flex;justify-content:space-between;gap:16px;margin:14px 0}.row b{white-space:nowrap}.sub{font-size:14px;color:#6b7774;margin-top:6px}
+.row{display:flex;justify-content:space-between;gap:16px;margin:14px 0}.row b{white-space:nowrap}.row>div{min-width:0;flex:1}.row>div b{white-space:normal}.sub{font-size:14px;color:#6b7774;margin-top:6px}
 .due{background:#edf1ef;border-radius:12px;padding:22px 26px;align-items:center;margin-top:24px}.due b{font-size:30px;color:#243f3b}.due .sub2{font-size:13px}
 ul{margin:8px 0 0;padding-left:20px;line-height:1.8}ul.ar{padding:0 20px 0 0;text-align:right}a{color:#243f3b}
 .end{border-top:1px solid #b6a76a;margin-top:34px;padding-top:20px}.end b{font-size:17px}
