@@ -362,7 +362,8 @@ function hl(t,lang){let h=+t.slice(0,2),mi=t.slice(3);const mm=mi=='00'?'':':'+m
 function tripLab(b,lang){const t=b.trip,en=lang=='en';const a=[];
  if(t=='h24m'||t=='h24e')a.push(en?'24 hours':'24 ساعه');else if(t.startsWith('night'))a.push(en?'Overnight':'مسائي');else if(t=='sunset')a.push(en?'Sunset':'غروب');
  if(b.kind=='fishing')a.push(en?'Fishing':'صيد');return a.join(' ')}
-function conf(b){if(b.lang=='both')return conf({...b,lang:'ar'});const d=new Date(b.date+'T12:00'),dd=b.date.split('-').reverse().map(Number).join('/'),rest=b.total-b.paid,bt=boat(b.boat),next=b.end.slice(0,10)!=b.date;
+const isEn=b=>b.lang=='en'||(b.lang!='ar'&&!!b.phone&&!String(b.phone).startsWith('20'));
+function conf(b){if(b.lang=='both')return conf({...b,lang:isEn(b)?'en':'ar'});const d=new Date(b.date+'T12:00'),dd=b.date.split('-').reverse().map(Number).join('/'),rest=b.total-b.paid,bt=boat(b.boat),next=b.end.slice(0,10)!=b.date;
  const ph=[loc(b.phone),loc(b.phone2)].filter(Boolean).join('\n'),lab0=tripLab(b,b.lang);
  const XN={ar:{rod:'سنانير',bait:'اطباق طعم',snorkel:'نضارة سنوركلينج',meal_sea:'وجبة بحري',meal_fish:'وجبة سمك'},en:{rod:'fishing rods',bait:'bait plates',snorkel:'snorkeling masks',meal_sea:'seafood meals',meal_fish:'fish meals'}}[b.lang=='en'?'en':'ar'];
  const xl=XK.filter(k=>b.extras&&b.extras[k]>0).map(k=>b.extras[k]+' '+XN[k]);
@@ -375,7 +376,7 @@ function full(b){const bt=boat(b.boat),m=CFG.marinas[bt.marina]||{},cap=CFG.capt
  s+=en?'\n\nImportant: please bring original national IDs or passports, and birth certificates for children.\nAlcohol is strictly not allowed on board.\n\nHave a great day with us!':'\n\nاهم حاجه هاتوا معاكوا البطايق او الباسبورات او شهادات الميلاد للاطفال (الاصل)\n\nانشاء الله تقضوا يوم جميل وتتبسطوا';return s}
 const wa=(p,t)=>'https://wa.me/'+(p||'')+'?text='+encodeURIComponent(t);
 function invUrl(b){return location.origin+'/invoice/'+b.id+'/'+b.tok}
-function custMsg(b){if(b.lang=='both'){const u=invUrl(b),dd=b.date.split('-').reverse().map(Number).join('/');return 'أهلا '+b.name+'\nتم تأكيد حجزك مع Morgana يوم '+dd+' ✅\nYour Morgana booking on '+dd+' is confirmed ✅\n\nفاتورة الحجز / Your invoice:\n'+u+'\n\nاهم حاجه هاتوا معاكوا البطايق او الباسبورات او شهادات الميلاد للاطفال (الاصل)\nPlease bring original IDs / passports, and birth certificates for children.\n\nانشاء الله تقضوا يوم جميل وتتبسطوا 🌊'}const u=invUrl(b),dd=b.date.split('-').reverse().map(Number).join('/');
+function custMsg(b){if(b.lang=='both'&&isEn(b))return custMsg({...b,lang:'en'});if(b.lang=='both'){const u=invUrl(b),dd=b.date.split('-').reverse().map(Number).join('/');return 'أهلا '+b.name+'\nتم تأكيد حجزك مع Morgana يوم '+dd+' ✅\nYour Morgana booking on '+dd+' is confirmed ✅\n\nفاتورة الحجز / Your invoice:\n'+u+'\n\nاهم حاجه هاتوا معاكوا البطايق او الباسبورات او شهادات الميلاد للاطفال (الاصل)\nPlease bring original IDs / passports, and birth certificates for children.\n\nانشاء الله تقضوا يوم جميل وتتبسطوا 🌊'}const u=invUrl(b),dd=b.date.split('-').reverse().map(Number).join('/');
  if(b.lang=='en')return 'Hello '+b.name+',\nYour Morgana booking on '+dd+' is confirmed ✅\n\nYour invoice:\n'+u+'\n\nPlease bring original IDs / passports, and birth certificates for children.\nSee you soon!';
  return 'أهلا '+b.name+'\nتم تأكيد حجزك مع Morgana يوم '+dd+' ✅\n\nفاتورة الحجز:\n'+u+'\n\nاهم حاجه هاتوا معاكوا البطايق او الباسبورات او شهادات الميلاد للاطفال (الاصل)\n\nانشاء الله تقضوا يوم جميل وتتبسطوا'}
 async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
@@ -392,14 +393,14 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
   $('#wK').hidden=false;$('#wK').href=wa(bt.pphone||'',msg);$('#wK').querySelector('button').textContent='📤 ابعت للريس بتاع '+bt.name}
  else{const kb=$('#wK').querySelector('button');if(kb&&kb.dataset.t)kb.textContent=kb.dataset.t}
  $('#vcx').textContent=b.status=='cancelled'?'رجّع الحجز':'إلغاء الحجز';$('#vdel').hidden=!ME.admin;$('#verr').textContent='';
- const pe=b.status=='pending';$('#vpend').hidden=!pe;if(pe){const dep=(b.deposit||b.total)-(b.paid||0);$('#vpayw').href=wa(b.phone,(b.lang=='en'?'Hello '+b.name+', to confirm your Morgana booking please pay ('+fmt(dep)+' EGP) by card here:\n':'أهلا '+b.name+'، لتأكيد حجزك مع Morgana ادفع قيمة الحجز ('+fmt(dep)+' ج) بالكارت من هنا:\n')+payUrl(b))}$('#vrcs').innerHTML='';
+ const pe=b.status=='pending';$('#vpend').hidden=!pe;if(pe){const dep=(b.deposit||b.total)-(b.paid||0);$('#vpayw').href=wa(b.phone,(isEn(b)?'Hello '+b.name+', to confirm your Morgana booking please pay ('+fmt(dep)+' EGP) by card here:\n':'أهلا '+b.name+'، لتأكيد حجزك مع Morgana ادفع قيمة الحجز ('+fmt(dep)+' ج) بالكارت من هنا:\n')+payUrl(b))}$('#vrcs').innerHTML='';
  if(pe){$('#vpaid').value=b.deposit||Math.ceil(b.total/2);$('#vpinfo').textContent='الإجمالي '+fmt(b.total)+' · العربون المطلوب '+fmt(b.deposit||Math.ceil(b.total/2))+(b.receipt?' · العميل رفع صورة التحويل':' · لسه ما رفعش صورة التحويل');
   $('#vver').textContent=b.verify?(b.verify.ok?'':'الفحص الأوتوماتيك لصورة التحويل ما عدّاش:\n• '+b.verify.reasons.join('\n• ')):'';
   if(b.receipt){const cnt=(b.payments||[]).length+1;for(let i=0;i<cnt;i++)fetch('/api/receipt/'+b.id+'?n='+i,{headers:{'x-key':KEY}}).then(r=>r.ok?r.blob():null).then(x=>{if(x){const im=new Image();im.src=URL.createObjectURL(x);im.style.maxHeight='300px';im.style.borderRadius='8px';$('#vrcs').append(im)}})}
   if(b.payments&&b.payments.length)$('#vpinfo').textContent+=' · التحويلات: '+b.payments.map(p=>fmt(p.amount)+' (Ref '+p.ref+')').join(' + ')+' = '+fmt(b.paid);}
  dView.showModal()}
 $('#vconf').onclick=async()=>{const j=await api('/api/bookings/'+viewing.id,{action:'confirm',paid:$('#vpaid').value});if(j.error){$('#verr').textContent=j.error=='paid'?'اكتب المبلغ صح':j.error=='clash'?'اليوم محجوز لحد تاني':j.error;return}await load();openView(viewing.id)}
-function payUrl(b){return location.origin+'/api/pay/kashier?id='+b.id+'&tok='+b.tok+'&lang='+(b.lang=='en'?'en':'ar')}
+function payUrl(b){return location.origin+'/api/pay/kashier?id='+b.id+'&tok='+b.tok+'&lang='+(isEn(b)?'en':'ar')}
 $('#vpay').onclick=()=>navigator.clipboard.writeText(payUrl(viewing)).then(()=>{$('#vpay').textContent='اتنسخ ✓';setTimeout(()=>$('#vpay').textContent='💳 انسخ لينك الدفع بالكارت',1500)});
 $('#cp').onclick=()=>navigator.clipboard.writeText(invUrl(viewing)).then(()=>{$('#cp').textContent='اتنسخ ✓';setTimeout(()=>$('#cp').textContent='نسخ اللينك',1500)});
 $('#ved').onclick=()=>openEdit(viewing);
