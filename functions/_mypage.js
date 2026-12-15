@@ -112,7 +112,7 @@ $('gphs').onclick=async function(){var j=await post({action:'phone',phone:$('gph
 fetch('/api/acct').then(function(r){return r.json()}).then(function(j){if(j.user)return show(j);$('load').hidden=true;$('out').hidden=false;if(NX)$('altd').hidden=true;if(!j.clientId)return;
  var s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=function(){google.accounts.id.initialize({client_id:j.clientId,ux_mode:'popup',callback:async function(c){$('gerr').textContent='';$('out').hidden=true;$('signing').hidden=false;try{var k=await post({action:'google',credential:c.credential});if(k.user){$('signing').hidden=true;show(k)}else throw 0}catch(e){$('signing').hidden=true;$('out').hidden=false;$('gerr').textContent=T.gerr}}});
   google.accounts.id.renderButton($('gbtn'),{theme:'filled_blue',size:'large',shape:'pill',text:'continue_with',locale:L==='en'?'en':'ar',width:Math.min(340,$('gbtn').clientWidth||320)})};document.head.appendChild(s)}).catch(function(){$('load').hidden=true;$('out').hidden=false});
-})();</script>`;
+})();document.addEventListener('input',e=>{const t=e.target;if(!t||t.tagName!='INPUT'||!/^phone2?$/.test(t.name))return;const v=t.value,c=v.replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/[^\\d+]/g,'').replace(/(?!^)\\+/g,'');if(c!==v)t.value=c},true);</script>`;
   const html = tpl.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g, '')
     .replace(/<main id="top">[\s\S]*<\/main>/, () => main)
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${t.title}</title>`)
