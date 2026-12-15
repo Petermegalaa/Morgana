@@ -22,7 +22,7 @@ export async function onRequestPost({request, env, waitUntil}) {
   const staff = await staffUnlocked(request, env);
   if (n >= LIMIT && !staff) return json({error: 'limit'}, 429);
   const me = await session(request, env).catch(() => null);
-  if (!me && !staff) return json({error: 'login'}, 401);   // customers sign in (Google) so they can track the booking
+  // sign-in is optional: if signed in, the booking is attached to the account
 
   const date = clean(body.date, 10), today = new Date(Date.now() + 2 * 3600e3).toISOString().slice(0, 10);
   const bad = [];
@@ -45,6 +45,7 @@ export async function onRequestPost({request, env, waitUntil}) {
     total: q.total, paid: 0, deposit: q.deposit,   // online bookings pay half as a deposit, the rest on the day
     captain: '', lang: body.lang === 'en' ? 'en' : 'both', holiday,
     note: clean(body.note, 300),
+    via: viaLabel(request),   // where the customer came from (Google Ads / Google search / Facebook / direct…)
     items: q.items.map(i => ({...i, ar: ITEM_LABEL[i.k].ar, en: ITEM_LABEL[i.k].en})),
   };
   if (await clash(env, q.ready ? {...b, start: q.ready} : b)) return json({error: 'taken'}, 409);   // overnight needs the boat free from 4 PM
@@ -54,4 +55,16 @@ export async function onRequestPost({request, env, waitUntil}) {
   await env.BOATS.put('bi:' + b.id, b.date);
   await env.BOATS.put(ipKey, String(n + 1), {expirationTtl: 86400});
   return json({ok: true, id: b.id, tok: b.tok, ref: b.id.slice(0, 6).toUpperCase(), total: b.total, deposit: b.deposit, invoice: `/invoice/${b.id}/${b.tok}`});
+}
+
+// src cookie set by the site script (_middleware.js) → readable label for staff board and sheet
+function viaLabel(request) {
+  const m = (request.headers.get('cookie') || '').match(/(?:^|; )src=([^;]*)/);
+  let v = ''; try { v = m ? decodeURIComponent(m[1]) : ''; } catch (e) {}
+  v = v.replace(/[^\w.:-]/g, '').slice(0, 40);
+  const L = {gads: 'إعلان جوجل', fbads: 'إعلان فيسبوك', seo: 'بحث جوجل', social: 'فيسبوك/انستجرام', direct: 'مباشر'};
+  if (L[v]) return L[v];
+  if (v.startsWith('utm:')) return 'لينك: ' + v.slice(4);
+  if (v.startsWith('ref:')) return 'موقع تاني: ' + v.slice(4);
+  return v ? v : 'مش معروف';
 }

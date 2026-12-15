@@ -25,7 +25,7 @@ export async function onRequestGet({request, env}) {
   const {url} = await checkoutUrl(env, b, u.origin, amount, L);
   const me = await session(request, env).catch(() => null);
   // payment link from staff: the customer signs in with Google first, so the booking stays in their account
-  if (!me && !b.acct && !(await staffUnlocked(request, env))) return Response.redirect(`${u.origin}/${L === 'en' ? 'en/' : ''}my?next=${encodeURIComponent(u.pathname + u.search)}`, 302);
+  // sign-in is optional (customers complained); signed-in payers still get the booking in My bookings
   if (me && !b.acct) { b.acct = me.acct.sub; await addBk(env, me.acct, b.id); }   // paid while signed in → it shows under My bookings
   b.attempts = (b.attempts || 0) + 1;
   await env.BOATS.put(`bk:${date}:${id}`, JSON.stringify(b));
