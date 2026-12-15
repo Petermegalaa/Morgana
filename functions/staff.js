@@ -382,7 +382,7 @@ async function openView(id){let b=LIST.find(x=>x.id==id);if(!b)return;
  if(!b.tok){const j=await api('/api/bookings/'+b.id,{action:'tok'});if(j.booking){Object.assign(b,j.booking)}}
  viewing=b;const bt=boat(b.boat),cap=CFG.captains.find(c=>c.name==b.captain),u=invUrl(b);
  $('#vt').textContent=bt.name+' · '+b.date.split('-').reverse().join('/')+(b.status=='cancelled'?(b.refund=='deposit'?' (ملغي · العربون اترجع)':' (ملغي · العربون مش راجع)'):b.status=='pending'?' (مستني عربون)':'');
- $('#vinfo').textContent=(b.confirmedBy?'✓ اتأكد بـ '+b.confirmedBy+' · ':'')+'سجّله: '+(b.by||'')+(b.source?' · من '+b.source:'')+(b.note?' · '+b.note:'');
+ $('#vinfo').textContent=(b.confirmedBy?'✓ اتأكد بـ '+b.confirmedBy+' · ':'')+'سجّله: '+(b.by||'')+(b.source?' · من '+b.source:'')+(b.via?' ('+b.via+')':'')+(b.note?' · '+b.note:'');
  $('#vinv').src=u;$('#vopen').href=u;$('#vmsg').textContent=u;
  $('#wC').href=wa(b.phone,custMsg(b));$('#wG').href=wa('',conf(b)+'\n\n'+u);
  $('#wK').hidden=!cap||!cap.phone;if(cap)$('#wK').href=wa(cap.phone,conf(b));
