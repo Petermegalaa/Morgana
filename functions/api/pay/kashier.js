@@ -19,7 +19,8 @@ export async function onRequestGet({request, env}) {
       const en = L === 'en';
       return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:system-ui;max-width:520px;margin:40px auto;padding:0 16px;text-align:center" dir="${en ? 'ltr' : 'rtl'}"><h2>${en ? 'Sorry, this day was just booked' : 'للأسف اليوم ده اتحجز'}</h2><p>${en ? 'Your 5-minute hold ended before payment. Please pick another day.' : 'مدة حجز اليوم (5 دقايق) خلصت قبل الدفع. اختار يوم تاني.'}</p><p><a href="${en ? '/en/book' : '/book'}">${en ? 'Book another day' : 'احجز يوم تاني'}</a></p></body>`, {status: 409, headers: {'content-type': 'text/html; charset=utf-8'}});
     }
-    b.created = Date.now(); delete b.released;
+    // re-hold for another 5 minutes, but only a few times: opening the link again and again must not block a day for free
+    if ((b.rehold || 0) < 3) { b.created = Date.now(); b.rehold = (b.rehold || 0) + 1; delete b.released; }
   }
   const amount = Math.max(1, (b.deposit || b.total) - (b.paid || 0));   // online / payment-link bookings: deposit = full total
   const {url} = await checkoutUrl(env, b, u.origin, amount, L);

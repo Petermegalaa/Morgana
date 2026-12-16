@@ -7,7 +7,7 @@ const page = (ar, en, href, ok) => new Response(`<!doctype html><meta charset="u
 <div style="font-size:48px">${ok ? '✅' : '❌'}</div><h2 dir="rtl">${ar}</h2><p>${en}</p>
 <a href="${href}" style="display:inline-block;margin-top:10px;background:#D9583B;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none">${ok ? 'فاتورة الحجز · Invoice' : 'رجوع · Back'}</a>${ok ? `<p dir="rtl" style="margin:16px 0 4px;font-size:15px">رقم الحجز · Booking no. <b style="letter-spacing:2px">${ok.ref}</b></p>
 <a href="https://wa.me/?text=${encodeURIComponent('حجز Morgana · Morgana booking ' + ok.ref + '\nhttps://www.morganayacht.com' + href)}" style="display:block;margin-top:10px;background:#25D366;color:#fff;padding:12px 20px;border-radius:12px;text-decoration:none">📲 ابعت الفاتورة لنفسك على واتساب · Save to WhatsApp</a>
-<a href="/my" style="display:block;margin-top:10px;color:#243f3b;padding:10px;border:1px solid #243f3b;border-radius:12px;text-decoration:none">📋 حجوزاتي · My bookings</a>` : ''}</div>${ok && ok.tx ? `<script>addEventListener('load',function(){if(window.gtag)gtag('event','purchase',{transaction_id:${JSON.stringify(String(ok.tx))},value:${+ok.val||0},currency:'EGP'})})</script>` : ''}`,
+<a href="/my" style="display:block;margin-top:10px;color:#243f3b;padding:10px;border:1px solid #243f3b;border-radius:12px;text-decoration:none">📋 حجوزاتي · My bookings</a>` : ''}</div>${ok && ok.tx ? `<script>addEventListener('load',function(){if(window.gtag)gtag('event','purchase',{transaction_id:${JSON.stringify(String(ok.tx))},value:${+ok.val||0},currency:'EGP'})})</script>` : ''}</body></html>`,
   {headers: {'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store'}});
 
 export async function onRequestGet({request, env}) {

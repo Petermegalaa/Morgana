@@ -12,7 +12,7 @@ export async function onRequest({request, env, next}) {
   const url = new URL(request.url), p = decodeURIComponent(url.pathname);
   const html = (res.headers.get('content-type') || '').includes('text/html');
   if (html && request.method === 'GET' && !/^\/(staff|captain|invoice)/.test(p) && (bookingOpen(env) || await staffUnlocked(request, env))) res = bookLinks(res, p.startsWith('/en'));
-  if (html && request.method === 'GET' && !/^\/(staff|captain|invoice|admin)/.test(p)) res = analytics(res, !url.hostname.endsWith('.pages.dev'));
+  if (html && request.method === 'GET' && !/^\/(staff|captain|invoice|admin)/.test(p)) res = analytics(res, !url.hostname.endsWith('.pages.dev'), /^\/(en\/)?my\/?$|^\/pay\//.test(p));
   res = secure(res, html);
   if (!url.hostname.endsWith('.pages.dev')) return res;
   const r = new Response(res.body, res);
@@ -43,13 +43,15 @@ else if(s)v='utm:'+s.slice(0,20);
 else if(h&&h.indexOf(location.hostname.replace(/^www[.]/,''))<0&&!/kashier|accounts[.]google|pages[.]dev/.test(h)){if(/(^|[.])google[.]|bing[.]|yahoo[.]|duckduckgo[.]/.test(h))v='seo';else if(/facebook|instagram|fb[.]/.test(h)||q.get('fbclid'))v='social';else v='ref:'+h.slice(0,30)}
 else if(q.get('fbclid'))v='social';
 var c=document.cookie.match(/(?:^|; )src=([^;]*)/);if(v||!c)document.cookie='src='+encodeURIComponent(v||'direct')+';path=/;max-age=2592000;samesite=lax'}catch(e){}})()</script>`;
-function analytics(res, live) {
-  const tag = (live ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}');
+// private = pages that show a customer's own data (My bookings, payment result): no Clarity recordings,
+// and Analytics gets the page path only (no query string with payment ids)
+function analytics(res, live, priv) {
+  const tag = (live ? `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','${GA_ID}'${priv ? ",{page_location:location.origin+location.pathname,page_referrer:''}" : ''});
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href]');if(!a)return;var h=a.getAttribute('href')||'';
 if(/^tel:/i.test(h))gtag('event','call_click',{link_url:h,page_path:location.pathname});
 else if(h.indexOf('wa.me/')>-1||h.indexOf('whatsapp.com/')>-1)gtag('event','whatsapp_click',{link_url:h.split('?')[0],page_path:location.pathname});},true);
 document.addEventListener('submit',function(e){if(/^\\/(en\\/)?book\\/?$/.test(location.pathname))gtag('event','begin_checkout',{currency:'EGP'})},true);</script>`
-    : '') + SRC + (live && CLARITY_ID ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${CLARITY_ID}");</script>` : '');
+    : '') + SRC + (live && CLARITY_ID && !priv ? `<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y)})(window,document,"clarity","script","${CLARITY_ID}");</script>` : '');
   return new HTMLRewriter().on('body', {element(e) { e.append(tag, {html: true}); }}).transform(res);
 }
 
