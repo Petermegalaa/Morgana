@@ -57,7 +57,10 @@ export async function applyPayment(env, {orderId, transactionId, amount}) {
   b.paid = b.payments.reduce((s, p) => s + p.amount, 0);
   // paid after a staff booking took this time (the customer was still on the card page): keep the money on record,
   // don't double-book; staff get an urgent alert to move the day or refund
-  const lost = b.status === 'pending' && b.released && await clash(env, b);
+  // paid late (hold released, or the 5-minute hold ran out while they sat on the card page) and the slot was taken
+  // meanwhile by a confirmed booking: keep the money on record, don't double-book; staff get an urgent alert
+  const other = b.status === 'pending' ? await clash(env, b) : null;
+  const lost = other && (b.released || other.status === 'confirmed') ? other : null;
   if (lost) { b.conflict = {with: lost.id, name: lost.name, at: Date.now()}; }
   else if (b.status !== 'cancelled') { b.status = 'confirmed'; b.confirmedBy = 'Kashier (كارت / محفظة)'; delete b.released; }
   b.log = (b.log || []).concat({t: Date.now(), by: 'kashier', a: 'paid', tx, amount: amt});
