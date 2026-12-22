@@ -64,6 +64,7 @@ function viaLabel(request) {
   v = v.replace(/[^\w.:-]/g, '').slice(0, 40);
   const L = {gads: 'إعلان جوجل', fbads: 'إعلان فيسبوك', seo: 'بحث جوجل', social: 'فيسبوك/انستجرام', direct: 'مباشر'};
   if (L[v]) return L[v];
+  if (v === 'utm:gbp') return 'جوجل ماي بيزنس (زرار الحجز)';
   if (v.startsWith('utm:')) return 'لينك: ' + v.slice(4);
   if (v.startsWith('ref:')) return 'موقع تاني: ' + v.slice(4);
   return v ? v : 'مش معروف';
