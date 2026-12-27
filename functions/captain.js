@@ -42,9 +42,12 @@ nav button{border:0;background:none;padding:12px 4px 10px;font-weight:600;color:
 .led .row{border-bottom:1px solid var(--line);padding:8px 0}.led .row:last-child{border:0}
 .pos{color:var(--ok)}.neg{color:var(--bad)}
 .login{max-width:420px;margin:15vh auto;padding:16px}
+.pick{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:50;display:flex;align-items:flex-end}.pick[hidden]{display:none}.pick-in{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:18px 16px 24px;display:grid;gap:10px}.pick-in b{font-size:17px;text-align:center}.pick-in .b{width:100%}
 </style></head><body>
 <div id="app"></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
+<input type="file" id="gal" accept="image/*" hidden>
+<div id="pick" class="pick" hidden><div class="pick-in"><b>صورة الورقة</b><button class="b p" id="pkCam">📷 صوّر بالكاميرا</button><button class="b" id="pkGal">🖼️ اختار صورة من الموبايل</button><button class="b" id="pkX">إلغاء</button></div></div>
 <script>
 var K='',D=null,TAB='trips',$=function(s){return document.querySelector(s)};
 var fmt=function(n){return Number(n||0).toLocaleString('en-US')};
@@ -97,11 +100,11 @@ function render(){var cap=D.me.role=='captain';
  h+='</main>'+(TAB=='trips'?'<button class="fab" id="snap">📷 صوّر الورقة</button>':'')+'<nav style="grid-template-columns:1fr 1fr 1fr"><button data-tab="trips" class="'+(TAB=='trips'?'on':'')+'">⛵ الرحلات</button><button data-tab="done" class="'+(TAB=='done'?'on':'')+'">✓ اتقفلت'+(nOpen?' ('+nOpen+')':'')+'</button><button data-tab="led" class="'+(TAB=='led'?'on':'')+'">📒 '+(cap?'الحسابات':'العهدة')+'</button></nav><div class="sheet" id="sh"></div>';
  document.getElementById('app').innerHTML=h;
  document.querySelectorAll('nav button').forEach(function(b){b.onclick=function(){TAB=b.dataset.tab;render()}});
- var sn=$('#snap');if(sn)sn.onclick=function(){PEND={type:'trip'};$('#cam').click()};
+ var sn=$('#snap');if(sn)sn.onclick=function(){PEND={type:'trip'};pickPhoto()};
  var nt=$('#noTrip');if(nt)nt.onclick=function(){openForm({type:'expense',date:D.today})};
  var hd=$('#hand');if(hd)hd.onclick=function(){handover()};
  var pb=$('#pushOn');if(pb)pb.onclick=enablePush;
- document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.close});PEND={type:'trip',booking:t};$('#cam').click()}});
+ document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.close});PEND={type:'trip',booking:t};pickPhoto()}});
  document.querySelectorAll('[data-manual]').forEach(function(b){b.onclick=function(){var t=D.trips.find(function(x){return x.id==b.dataset.manual});openForm({type:'trip',booking:t})}});
  document.querySelectorAll('[data-e]').forEach(function(r){r.onclick=function(){openEntry(r.dataset.e)}});
 }
@@ -114,6 +117,12 @@ function tripCard(t){var ex=t.extras||{},XN={rod:'سنانير',bait:'أطباق
  '<div class="btns three"><a class="b w" href="tel:+'+tel+'">📞 اتصال</a><a class="b w" href="https://wa.me/'+tel+'" target="_blank">واتساب</a>'+'<button class="b w" data-manual="'+t.id+'">✍️ يدوي</button>'+'</div>'+
  '<button class="b p" data-close="'+t.id+'">📷 صوّر ورقة الرحلة وقفّلها</button>'+'</div>'}
 var PEND=null;
+function pickPhoto(){$('#pick').hidden=false}
+$('#pkCam').onclick=function(){$('#pick').hidden=true;$('#cam').click()};
+$('#pkGal').onclick=function(){$('#pick').hidden=true;$('#gal').click()};
+$('#pkX').onclick=function(){$('#pick').hidden=true};
+$('#pick').onclick=function(e){if(e.target.id=='pick')$('#pick').hidden=true};
+$('#gal').onchange=function(){$('#cam').onchange.call(this)};
 $('#cam').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var p=PEND||{type:'trip'};
  openForm(Object.assign({},p,{loading:true,preview:URL.createObjectURL(f)}));
  try{var blob=await shrink(f);var j=await api('/api/captain/read',blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read&&j.ai!==false)p.readFail=true;openForm(p)}
