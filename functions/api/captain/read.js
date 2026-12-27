@@ -1,5 +1,6 @@
 import {json, rid} from '../../_lib.js';
 import {who, deny} from '../../_bk.js';
+import {listLedger} from '../../_ledger.js';
 
 // POST /api/captain/read  (body: the photo of the captain's paper, image/jpeg ≤ 1.2MB)
 // Stores the photo and returns the numbers the AI could read, for the captain/staff to check and correct.
@@ -35,13 +36,13 @@ export async function onRequestGet({request, env}) {
 export async function onRequestPost({request, env}) {
   const me = await who(env, request, {captain: true}); if (!me) return deny();
   const buf = await request.arrayBuffer();
-  if (!buf.byteLength || buf.byteLength > 1_300_000) return json({error: 'size'}, 400);
+  if (!buf.byteLength || buf.byteLength > 3_000_000) return json({error: 'size'}, 400);
   const img = rid(12);
   await env.BOATS.put('lgimg:' + img, buf, {metadata: {by: me.name, t: Date.now()}});
   const m = new URL(request.url).searchParams.get('m');
   if (env.GEMINI_API_KEY && !m) {
     const force = me.role !== 'captain' ? new URL(request.url).searchParams.get('g') : null;   // staff test: one model only
-    const g = await gemini(env, new Uint8Array(buf), force);
+    const g = await gemini(env, new Uint8Array(buf), force, await hints(env, me, new URL(request.url).searchParams.get('b')));
     return json({ok: true, img, read: g.read, model: g.model, ai: true, error: g.error, ms: g.ms, log: me.role === 'captain' ? undefined : g.log});
   }
   // Workers AI vision models tested on real captain papers (Dec 2026) could not read Arabic handwriting reliably,
@@ -58,7 +59,9 @@ export async function onRequestPost({request, env}) {
 // Google Gemini reads Arabic handwriting far better. It returns its best guess for every box plus how sure it is;
 // unsure boxes (and boxes that don't add up) are flagged for the captain to check.
 const GPROMPT = `You are reading a photo of a handwritten Arabic daily cash sheet written by an Egyptian boat captain.
-Digits are usually Arabic-Indic (٠١٢٣٤٥٦٧٨٩). A dot or small circle after digits is a zero (e.g. ٦٥. = 650, ٢٥.. = 2500). Amounts are Egyptian pounds and are almost always multiples of 50.
+Digits are usually Arabic-Indic (٠١٢٣٤٥٦٧٨٩), sometimes Western (0-9). Zero (٠) is written as a dot or a tiny dash; five (٥) is a small circle/oval or heart shape. A dot (or a tiny ring) at the END of a number is a zero (٦٥. = 650, ٢٥.. = 2500, ١٥٠٠ = 1500). Watch the common mix-ups in Egyptian handwriting: ٢ vs ٣ (count the teeth on top), ٤ vs ٦ vs ٥, ٧ vs ٨ (V opens up = ٧, opens down = ٨), ١ vs a stray stroke. Amounts are Egyptian pounds and are almost always multiples of 50 (so a last digit that looks like ٥ in 3+ digit numbers is usually a zero).
+Work carefully: read every cell digit by digit, then CHECK the arithmetic: رحلة − ريس − بحري − all expenses should equal صافي, and صافي + باقي معاه should equal اجمالي. If it doesn't add up, look again at the digits you were least sure of and pick the reading that makes the sums correct; only lower the confidence if you still can't make it add up.
+Labels: return each expense label in Arabic exactly as written (fix only obvious spelling), not translated.
 Layout (right to left): a date at the top (التاريخ, e.g. ٢٠٢٦/١١/١٤ = 2026-11-14). A table with columns:
  رحلة = cash collected from the customer on the boat; ريس = captain wage; بحري = sailor wage;
  and at the far left مصاريف / مصروف رحلة / مصاريف رحلة = expenses. Under the expenses header there may be several lines, each an amount and a word
@@ -76,7 +79,7 @@ const GSCHEMA = {type: 'OBJECT', properties: {
   net: {type: 'NUMBER', nullable: true}, carried: {type: 'NUMBER', nullable: true}, total: {type: 'NUMBER', nullable: true},
 }, required: ['date', 'trip', 'captain', 'sailor', 'trip_expenses', 'expenses', 'net']};
 
-async function gemini(env, bytes, force) {
+async function gemini(env, bytes, force, hint = '') {
   let b64 = ''; for (let i = 0; i < bytes.length; i += 32768) b64 += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
   const good = await env.BOATS.get('gok');
   // paid tier: the Flash models first (most accurate); Flash-Lite only if every Flash is busy (503) — its result is flagged for checking
@@ -87,16 +90,16 @@ async function gemini(env, bytes, force) {
   for (const mm of all) { if (force || !(await env.BOATS.get('gskip:' + mm))) models.push(mm); if (models.length >= 5) break; }
   const t0 = Date.now(), log = [];
   for (const model of models) {
-    const left = 60000 - (Date.now() - t0);
-    if (left < 8000) break;
+    const left = 110000 - (Date.now() - t0);
+    if (left < 10000) break;
     for (const think of [true, false]) {
       const gc = {temperature: 0, responseMimeType: 'application/json', responseSchema: GSCHEMA};
-      if (think) gc.thinkingConfig = /gemini-2\.5-pro|-pro/.test(model) ? {thinkingBudget: 128} : {thinkingBudget: 0};
+      if (think) { gc.thinkingConfig = {thinkingBudget: model.includes('lite') ? 1024 : 3072}; gc.mediaResolution = 'MEDIA_RESOLUTION_HIGH'; }
       const t = Date.now();
       try {
         const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-          method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, signal: AbortSignal.timeout(Math.min(25000, left)),
-          body: JSON.stringify({contents: [{parts: [{text: GPROMPT}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}], generationConfig: gc})});
+          method: 'POST', headers: {'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY}, signal: AbortSignal.timeout(Math.min(60000, left)),
+          body: JSON.stringify({contents: [{parts: [{text: GPROMPT + hint}, {inline_data: {mime_type: 'image/jpeg', data: btoa(b64)}}]}], generationConfig: gc})});
         const j = await r.json();
         if (!r.ok) {
           log.push(`${model}${think ? '' : ' (no think cfg)'} ${r.status} ${Date.now() - t}ms ${(j.error && j.error.message || '').slice(0, 90)}`);
@@ -117,6 +120,25 @@ async function gemini(env, bytes, force) {
     }
   }
   return {read: null, error: log.join(' | ').slice(0, 600), log};
+}
+// Facts we already know about this paper (the booking being closed, the captain's balance, usual wages) — they help the model
+// choose between look-alike digits. They are hints only: the model must still read what is written.
+async function hints(env, me, bid) {
+  const out = [];
+  try {
+    if (bid) {
+      const d = await env.BOATS.get('bi:' + bid), b = d && await env.BOATS.get(`bk:${d}:${bid}`, 'json');
+      if (b) {
+        const rest = Math.max(0, (b.total || 0) - (b.paid || 0));
+        out.push(`This paper closes the trip of ${b.date} on the boat ${b.boat}${b.guests ? ' with ' + b.guests + ' guests' : ''}. The customer still had to pay ${rest} EGP on board (trip total ${b.total || '?'}, already paid ${b.paid || 0}), so the رحلة amount is very likely ${rest} or close to it.`);
+      }
+    }
+    const lg = await listLedger(env), mine = lg.list.filter(e => e.type === 'trip' && (!me.boats || !e.boat || me.boats.includes(e.boat))).slice(-8);
+    const wages = k => [...new Set(mine.map(e => e[k]).filter(v => v > 0))].slice(-4);
+    if (wages('captain').length) out.push(`Captain wages written on recent papers: ${wages('captain').join(', ')}. Sailor wages: ${wages('sailor').join(', ') || 'none'}.`);
+    if (me.role === 'captain') out.push(`Before this paper the captain was holding ${lg.balance} EGP (negative means the company owed him); باقي معاه is usually this amount.`);
+  } catch (e) {}
+  return out.length ? '\nKnown facts (use them to decide between look-alike digits, but report what is written):\n- ' + out.join('\n- ') : '';
 }
 // mark boxes to double-check: low confidence, or the numbers don't add up to the net written on the paper
 function flag(d) {

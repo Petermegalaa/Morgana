@@ -125,10 +125,10 @@ $('#pick').onclick=function(e){if(e.target.id=='pick')$('#pick').hidden=true};
 $('#gal').onchange=function(){$('#cam').onchange.call(this)};
 $('#cam').onchange=async function(){var f=this.files[0];this.value='';if(!f)return;var p=PEND||{type:'trip'};
  openForm(Object.assign({},p,{loading:true,preview:URL.createObjectURL(f)}));
- try{var blob=await shrink(f);var j=await api('/api/captain/read',blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read&&j.ai!==false)p.readFail=true;openForm(p)}
+ try{var blob=await shrink(f);var j=await api('/api/captain/read'+(p.booking&&p.booking.id?'?b='+encodeURIComponent(p.booking.id):''),blob,true);p.img=j.img;p.preview=URL.createObjectURL(blob);p.read=j.read||null;if(!j.read&&j.ai!==false)p.readFail=true;openForm(p)}
  catch(e){p.readFail=true;openForm(p)}};
-async function shrink(file){var img=await createImageBitmap(file),sc=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
- var blob,q=.85;do{blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',q)});q-=.15}while(blob.size>1200000&&q>.3);return blob}
+async function shrink(file){var img=await createImageBitmap(file),sc=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=Math.round(img.width*sc);c.height=Math.round(img.height*sc);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+ var blob,q=.9;do{blob=await new Promise(function(r){c.toBlob(r,'image/jpeg',q)});q-=.1}while(blob.size>2800000&&q>.4);return blob}
 function catOf(label){var l=String(label||'');var m=[['fuel',/بنز|سولار|بنزين|fuel/],['oil',/زيت|oil/],['bait',/طعم|bait/],['rods',/سنان|سنار|rod/],['food',/أكل|اكل|وجب|food/],['license',/ترخيص|رخص|license/],['permit',/تصر|مخابرات|permit/],['taxi',/تاكس|تكس|مواصل|taxi/],['tips',/تيب|بقشيش/],['maint',/صيان|تصليح|حديد|باور/],['ice',/تلج|ثلج/],['trip',/رحل/]];for(var i=0;i<m.length;i++)if(m[i][1].test(l))return m[i][0];return 'other'}
 var F=null;
 function openForm(p){F=p;var r=p.read||{},unc=(r.unclear||[]).join(' '),bk=p.booking||null;
